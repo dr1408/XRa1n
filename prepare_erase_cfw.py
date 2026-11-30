@@ -19,6 +19,7 @@ import tempfile
 from pathlib import Path
 
 from boot_stage import require_stage_args, selected_ticket
+from device_profile import BUILD_VERSIONS, DEFAULT_PROFILE_ID
 from host_tools import configure as configure_host_tools
 from patch_devicetree import parse, resolve_path
 
@@ -30,7 +31,7 @@ RESTORE = ROOT / "work/restore"
 KERNEL = ROOT / "kernelcache.patched-0x891-full-aks.im4p"
 RAMDISK = ROOT / "RestoreRamDisk.patched.im4p"
 RECORD = RESTORE / "cfw-artifacts.json"
-PROFILE = "iphone11,8-n841ap-22H374"
+PROFILE = DEFAULT_PROFILE_ID
 PINNED_ARTIFACTS = {
     KERNEL.name: "900fb9e106ef5c9d9a7085add1ca0133071f9a0e41a3969c69af6d49cb5f0cbe",
     RAMDISK.name: "6fc6e23cbd5a9955aad9d5e4f4025c2145c9e82719660c8bbf751813935f5f76",
@@ -65,8 +66,8 @@ def run(*args: object) -> None:
 
 def identity() -> dict:
     manifest = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())
-    if manifest.get("ProductBuildVersion") != "22H374":
-        raise RuntimeError("CFW is not the reviewed 22H374 IPSW")
+    if manifest.get("ProductBuildVersion") not in BUILD_VERSIONS:
+        raise RuntimeError(f"CFW is not a reviewed IPSW ({', '.join(BUILD_VERSIONS)})")
     matches = [item for item in manifest["BuildIdentities"]
                if item.get("Info", {}).get("DeviceClass") == "n841ap"
                and item.get("Info", {}).get("Variant") == "Customer Erase Install (IPSW)"]

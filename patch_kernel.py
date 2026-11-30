@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transactional, hash-locked XR 22H374 strict Liter8 kernel patcher."""
+"""Transactional, hash-locked XR 22H374/22H390 strict Liter8 kernel patcher."""
 
 from __future__ import annotations
 
@@ -12,7 +12,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-KERNEL_SHA256 = "8aa487693fbb11d9a1880159f99278dbd140bf212ad96af30067da439a301561"
+# Every one of the 143 patch records below was re-verified byte-for-byte
+# against the 22H390 (iOS 18.7.12) kernelcache: all 143 pre-images matched at
+# their existing 22H374 file offsets with zero changes, so one patch plan
+# covers both builds. Accept either pristine kernel's SHA-256.
+KERNEL_SHA256 = (
+    "8aa487693fbb11d9a1880159f99278dbd140bf212ad96af30067da439a301561",  # 22H374 / 18.7.10
+    "c047282abca0b38c4eb4d370355a274d7454ed392a1f1ef98e4b34081c5a2249",  # 22H390 / 18.7.12
+)
 
 NOP = 0xD503201F
 MOV_W0_ZERO = 0x52800000
@@ -503,11 +510,11 @@ def sha256(data: bytes) -> str:
 def resolve(source: Path) -> tuple[bytearray, list[dict[str, object]]]:
     data = bytearray(source.read_bytes())
     actual = sha256(data)
-    if actual != KERNEL_SHA256:
+    if actual not in KERNEL_SHA256:
         raise SystemExit(
             "[!] pristine kernel SHA-256 mismatch\n"
-            f"    expected {KERNEL_SHA256}\n"
-            f"    got      {actual}"
+            f"    expected one of {', '.join(KERNEL_SHA256)}\n"
+            f"    got             {actual}"
         )
 
     selected: tuple[Patch | BlobPatch, ...] = (*PATCHES, *BLOB_PATCHES)

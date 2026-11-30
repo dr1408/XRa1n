@@ -6,15 +6,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import plistlib
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 from boot_stage import selected_ticket, require_stage_args
+from device_profile import DEFAULT_PROFILE_ID
 from host_tools import configure as configure_host_tools
 from prepare_erase_cfw import check_artifacts
-from prepare_normal_bootset import COMPONENTS, component, identity, pristine_component
+from prepare_normal_bootset import CFW, COMPONENTS, component, identity, pristine_component
 
 ROOT = Path(__file__).resolve().parent
 BOOTSET = ROOT / "work/restore-bootset"
@@ -80,7 +82,12 @@ def build(ticket: Path, output: Path = BOOTSET, serial: bool = False) -> dict:
             target = output / source.name
             shutil.copy2(source, target)
             records[source.name] = {"bytes": target.stat().st_size, "sha256": digest(target)}
-        manifest = {"schema": 1, "mode": "restore", "profileID": "iphone11,8-n841ap-22H374",
+        try:
+            build = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())["ProductBuildVersion"]
+            profile_id = f"iphone11,8-n841ap-{build}"
+        except Exception:
+            profile_id = DEFAULT_PROFILE_ID
+        manifest = {"schema": 1, "mode": "restore", "profileID": profile_id,
                     "serial": serial,
                     "ticketSha256": digest(ticket), "artifacts": records}
         (output / "xra1n-boot.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

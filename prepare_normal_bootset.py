@@ -16,6 +16,7 @@ from pathlib import Path
 
 from host_tools import configure as configure_host_tools
 from boot_stage import require_stage_args
+from device_profile import BUILD_VERSIONS
 
 from patch_devicetree import NORMAL_PATCHES, apply_patches, parse, resolve_path
 
@@ -27,6 +28,9 @@ BOOTSET = ROOT / "work/normal-bootset"
 KERNEL = ROOT / "kernelcache.patched-0x891-full-aks.im4p"
 TICKET = ROOT / "tickets/apticket.im4m"
 STOCK_IBOOT_SHA256 = "8d748ce2190a5889ecd4933bd212f90d1308d44d8cee1880ed92b4bbeb057753"
+# Verified byte-for-byte identical between 22H374 (18.7.10) and 22H390
+# (18.7.12): decompressing either build's iBSS/iBEC/iBoot gives this exact
+# hash, so no 22H390-specific value is needed here.
 COMPONENTS = (
     ("RestoreLogo", "RestoreLogo.img4", "rlgo"),
     ("ANE", "ANE.img4", "anef"),
@@ -55,8 +59,8 @@ def digest(path: Path) -> str:
 
 def identity() -> dict:
     manifest = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())
-    if manifest.get("ProductBuildVersion") != "22H374":
-        raise RuntimeError("BuildManifest is not 22H374")
+    if manifest.get("ProductBuildVersion") not in BUILD_VERSIONS:
+        raise RuntimeError(f"BuildManifest is not a reviewed build ({', '.join(BUILD_VERSIONS)})")
     matches = [item for item in manifest["BuildIdentities"]
                if item.get("Info", {}).get("DeviceClass") == "n841ap"
                and item.get("Info", {}).get("Variant") == "Customer Erase Install (IPSW)"]
@@ -173,7 +177,8 @@ def build(items: dict, ticket: Path, kernel: Path, serial: bool = False) -> None
                 shutil.copy2(path, BOOTSET / path.name)
         names = sorted(p for p in BOOTSET.iterdir() if p.suffix == ".img4" or p.name == "iBSS.raw")
         records = {p.name: {"bytes": p.stat().st_size, "sha256": digest(p)} for p in names}
-        document = {"schema": 1, "mode": "normal", "profileID": "iphone11,8-n841ap-22H374",
+        build = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())["ProductBuildVersion"]
+        document = {"schema": 1, "mode": "normal", "profileID": f"iphone11,8-n841ap-{build}",
                     "serial": serial,
                     "ticketSha256": digest(ticket), "kernelArtifactSha256": digest(kernel),
                     "kernelUSBRestrictedModeRestorePredicate": usb_policy_patch,

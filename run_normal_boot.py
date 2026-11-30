@@ -14,6 +14,7 @@ from pathlib import Path
 
 import run_restore
 from boot_stage import require_stage_args, selected_ticket
+from device_profile import PROFILE_IDS
 from host_tools import configure as configure_host_tools, tool as host_tool
 from restore_with_ticket import wait_for_recovery
 from prepare_normal_bootset import BOOTSET, CFW, KERNEL, SOURCES
@@ -37,7 +38,7 @@ def sha256(path: Path) -> str:
 
 def validate(ticket: Path, serial: bool = False) -> dict:
     manifest = json.loads((BOOTSET / "xra1n-boot.json").read_text())
-    if manifest.get("mode") != "normal" or manifest.get("profileID") != "iphone11,8-n841ap-22H374":
+    if manifest.get("mode") != "normal" or manifest.get("profileID") not in PROFILE_IDS:
         raise RuntimeError("wrong bootset mode/profile")
     if manifest.get("serial") != serial:
         raise RuntimeError("bootset serial mode does not match requested mode")
