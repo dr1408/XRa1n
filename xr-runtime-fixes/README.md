@@ -7,7 +7,7 @@ Both artifacts contain arm64 and arm64e slices and are ad-hoc signed without
 entitlements.
 
 `build-userland.yml` now builds the matching release-only `pairing/lockdownd`
-from the pinned 22H374 System original in `bins/lockdownd`. It adds exactly
+from the pinned 22H390 System original in `bins/lockdownd`. It adds exactly
 one weak load, `/usr/lib/xra1n-pair.dylib`, repairs the preserved signature's
 code-page hashes in GitHub Actions, and checks that the diagnostic
 `l8pair-probe.dylib` load is absent. The SSHRD installer consumes the workflow
@@ -15,7 +15,7 @@ artifact and removes the known diagnostic dylib when upgrading the device;
 the currently booted System binary is unchanged until that installation.
 
 The workflow also builds reviewed Liter8 compatibility fixes for
-iPhone11,8 / 22H374:
+iPhone11,8 / 22H390:
 
 - `l8persona.dylib` plus its filter plist: a marker-gated
   `MIAppIdentity` fallback loaded only into `installd` and
@@ -52,14 +52,14 @@ restart `installd`, `installcoordinationd` or `nehelper`; those remain explicit
 normal-boot actions.
 
 All are built with an iOS 18 deployment target. The tweaks and PhotoForce
-executables carry no entitlements. On XR 22H374 the entitlement-bearing PhotoForce
+executables carry no entitlements. On XR 22H390 the entitlement-bearing PhotoForce
 builds were rejected before `main`; the entitlement-free probe reached
 `task_for_pid` but got `KERN_FAILURE (5)`. PhotoForce therefore uses
 `ldid -S -Cadhoc` and is tested with the separate AMFI task-port kernel patch.
 
 ## XR VPN-profile confirmation: hardware result (2026-10-24)
 
-On iPhone11,8 / iOS 18.7.10 (22H374), the `XR Runtime Fixes` workflow run
+On iPhone11,8 / iOS 18.7.12 (22H390), the `XR Runtime Fixes` workflow run
 `40088992759` built the entitlement-free, arm64/arm64e `l8localauth.dylib`
 (SHA-256 `a208623578cce5c12041200a736949c7bc1dfcf782209835515993157d658113`)
 and its `nehelper`-only filter plist. They were installed to

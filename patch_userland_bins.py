@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Patch the three post-restore userland daemons for XR 22H374.
+"""Patch the three post-restore userland daemons for XR 22H390.
 
 This is the small, dependency-free XRa1n counterpart of Liter8's
 CoreAuthDResolver, MobileActivationDResolver and CTKDResolver.  It is locked to
-the pristine binaries collected for iPhone11,8 / iOS 18.7.10 and checks both
+the pristine binaries collected for iPhone11,8 / iOS 18.7.12 and checks both
 the complete input digest and every instruction pre-image before writing.
 
 The source directory must contain:

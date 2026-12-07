@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and copy exact XR 22H374 stock files from a directory or ZIP."""
+"""Validate and copy exact XR 22H390 stock files from a directory or ZIP."""
 
 import argparse
 import hashlib

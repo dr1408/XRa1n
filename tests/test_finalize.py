@@ -17,12 +17,12 @@ SPEC.loader.exec_module(finalizer)
 class FinalizerTests(unittest.TestCase):
     def test_preferenceloader_deb_is_pinned(self):
         self.assertTrue(finalizer.PREF_DEB.is_relative_to(
-            ROOT / "install-bundle/iphone11,8-22H374"))
+            ROOT / "install-bundle/iphone11,8-22H390"))
         self.assertEqual(finalizer.hashlib.sha256(finalizer.PREF_DEB.read_bytes()).hexdigest(),
                          finalizer.PREF_DEB_SHA)
 
     def test_newterm_helpers_are_pinned(self):
-        bundle = ROOT / "install-bundle/iphone11,8-22H374"
+        bundle = ROOT / "install-bundle/iphone11,8-22H390"
         for path, want in (
             (finalizer.NEWTERM_LOGIN, finalizer.NEWTERM_LOGIN_SHA),
             (finalizer.NEWTERM_HELPER, finalizer.NEWTERM_HELPER_SHA),

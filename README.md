@@ -1,7 +1,7 @@
 # XRa1n
 
-Tethered jailbreak for **iPhone XR (iPhone11,8 / n841ap)** on **iOS 18.7.10
-(22H374)**. The phone must be booted through the host after a reboot.
+Tethered jailbreak for **iPhone XR (iPhone11,8 / n841ap)** on **iOS 18.7.12
+(22H390)**. The phone must be booted through the host after a reboot.
 
 <p align="center">
   <img src="images/IMG_20261026_201057_934.jpg" alt="iPhone XR running XRa1n beside a Kali NetHunter phone connected over SSH" width="560">
@@ -50,13 +50,13 @@ and restore workflow. Liter8 builds its pinned
 the official [libimobiledevice source](https://github.com/libimobiledevice/idevicerestore/commit/60192e97f87d1bbab5c493684e0a245b0966363f);
 it is not a Liter8-specific fork. See [host tools](tools/host/README.md).
 
-Provide your own **stock 22H374 iPhone XR IPSW**. From the repository root,
+Provide your own **stock 22H390 iPhone XR IPSW**. From the repository root,
 create `work/cfw/` and extract the IPSW directly into it (not into a nested
 directory):
 
 ```sh
 mkdir -p work/cfw
-unzip -q /path/to/iPhone11,8_18.7.10_22H374_Restore.ipsw -d work/cfw
+unzip -q /path/to/iPhone11,8_18.7.12_22H390_Restore.ipsw -d work/cfw
 test -f work/cfw/BuildManifest.plist
 ```
 
@@ -66,10 +66,10 @@ at the following repository paths:
 
 | File | SHA-256 |
 | --- | --- |
-| `kernelcache.patched-0x891-full-aks.im4p` | `900fb9e106ef5c9d9a7085add1ca0133071f9a0e41a3969c69af6d49cb5f0cbe` |
-| `RestoreRamDisk.patched.im4p` | `6fc6e23cbd5a9955aad9d5e4f4025c2145c9e82719660c8bbf751813935f5f76` |
-| `RestoreRamDisk.sshrd.im4p` | `9c858c5ac79ba302626de338e028f4b306d22cc9228eceb2c57d2c8d33a5ff53` |
-| `dist/install-bundle-iphone11.8-22H374.tar.gz` | `bc4ce4585c9b04faafd07996143e6b0f6fa099738727eded5cce984f33b577c2` |
+| `kernelcache.patched-0x891-full-aks.im4p` | `6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb32609a8f3228352df51` |
+| `RestoreRamDisk.patched.im4p` | `73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029` |
+| `RestoreRamDisk.sshrd.im4p` | `5a5157f25fd18b37834749e5e3d087bfd2d196b4e95364e848eec8cdde421226` |
+| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `1842ba0c50fdfcacf729795d65e9faf7fbae3d30eec4ead20a21c9d5f6304c24` |
 
 Check the bundled host tools before using the device:
 
@@ -137,7 +137,7 @@ boot; do not run it from SSHRD. See the detailed
 
 ### Optional: NewTerm root shell
 
-NewTerm's bundled login path cannot gain root on XR 22H374 because the Data
+NewTerm's bundled login path cannot gain root on XR 22H390 because the Data
 volume is mounted `nosuid`, so a stock NewTerm launch opens as `mobile` and
 exits before a shell appears. The optional `--newterm-root` finalizer flag
 installs a signed `persona-99` spawn adapter over `/var/jb/usr/bin/login` and

@@ -1,12 +1,12 @@
 # XRa1n iPhone XR erase restore
 
-Target: iPhone11,8 (`n841ap`), iOS 18.7.10 (`22H374`), CPID `0x8020`.
+Target: iPhone11,8 (`n841ap`), iOS 18.7.12 (`22H390`), CPID `0x8020`.
 
 ## Inputs
 
 - A stock IPSW extraction already at `work/cfw`. From the repository root,
   run `mkdir -p work/cfw` and
-  `unzip -q /path/to/iPhone11,8_18.7.10_22H374_Restore.ipsw -d work/cfw`.
+  `unzip -q /path/to/iPhone11,8_18.7.12_22H390_Restore.ipsw -d work/cfw`.
   Confirm `work/cfw/BuildManifest.plist` exists directly in that directory.
   The scripts do not download or extract another IPSW and do not clone the
   8-GB directory.

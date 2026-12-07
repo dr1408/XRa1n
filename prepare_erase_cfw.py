@@ -32,7 +32,7 @@ RAMDISK = ROOT / "RestoreRamDisk.patched.im4p"
 RECORD = RESTORE / "cfw-artifacts.json"
 PROFILE = "iphone11,8-n841ap-22H390"
 PINNED_ARTIFACTS = {
-    KERNEL.name: "6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb09a8f3228352df51",
+    KERNEL.name: "6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb32609a8f3228352df51",
     RAMDISK.name: "73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029",
 }
 REPLACEMENTS = {

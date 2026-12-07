@@ -1,5 +1,5 @@
 /*
- * File-backed AirPort credential store for XR 22H374 wifid.
+ * File-backed AirPort credential store for XR 22H390 wifid.
  *
  * This follows 0xjohnnydev's Wi-Fi-only SecItem interposition design, adapted
  * to the query contract recovered from this exact wifid: data and attribute
@@ -255,7 +255,7 @@ OSStatus xrw_SecItemDelete(CFDictionaryRef query) {
 }
 
 __attribute__((constructor)) static void loaded(void) {
-  xrw_log("XR 22H374 AirPort credential shim loaded");
+  xrw_log("XR 22H390 AirPort credential shim loaded");
 }
 
 XRW_INTERPOSE(xrw_SecItemCopyMatching, SecItemCopyMatching);

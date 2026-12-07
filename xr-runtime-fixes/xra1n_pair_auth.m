@@ -85,7 +85,7 @@ static bool is_expected_sep_less_failure(NSError *error)
         return [debug_description containsString:@"LocationBasedTrustComputer"] &&
                [debug_description containsString:@"failed: -3"];
     }
-    /* Measured on XR 22H374 before first unlock. */
+    /* Measured on XR 22H390 before first unlock. */
     return error.code == -1008 &&
            [debug_description containsString:@"DTO policies are not available"] &&
            [debug_description containsString:@"before first unlock"];

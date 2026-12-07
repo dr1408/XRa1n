@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add the XR Wi-Fi credential shim weak dependency to pinned 22H374 wifid.
+"""Add the XR Wi-Fi credential shim weak dependency to pinned 22H390 wifid.
 
 Only Mach-O load-command bytes are changed.  The workflow subsequently
 repairs the existing CodeDirectory page hashes, retaining Apple's identifier,

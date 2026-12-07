@@ -79,7 +79,7 @@ jobs:
       - name: Upload verified CommCenter
         uses: actions/upload-artifact@v4
         with:
-          name: xr-22H374-commcenter-cellular-${{ github.sha }}
+          name: xr-22H390-commcenter-cellular-${{ github.sha }}
           path: work/commcenter-cellular/
           if-no-files-found: error
           retention-days: 14

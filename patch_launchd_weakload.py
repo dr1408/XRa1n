@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create an unsigned XR 22H374 launchd with Liter8's /usr/lib/lhook weak dependency.
+"""Create an unsigned XR 22H390 launchd with Liter8's /usr/lib/lhook weak dependency.
 
 XR has 16 bytes of load-command slack. Drop only LC_FUNCTION_STARTS and an
 empty LC_DATA_IN_CODE command (32 bytes total), then add the 40-byte dependency.
@@ -67,7 +67,7 @@ def weak_command():
 def patch(pristine):
     digest = hashlib.sha256(pristine).hexdigest()
     if digest != EXPECTED_SHA256:
-        raise ValueError(f"XR 22H374 launchd SHA mismatch: {digest}")
+        raise ValueError(f"XR 22H390 launchd SHA mismatch: {digest}")
     parsed, end = commands(pristine)
     ceiling = first_text_section(pristine, parsed)
     if len(parsed) != 20 or end != EXPECTED_COMMAND_END or ceiling != EXPECTED_FIRST_SECTION:

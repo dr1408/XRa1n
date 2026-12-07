@@ -1,4 +1,4 @@
-# XR 22H374 post-SSHRD installation (local Linux)
+# XR 22H390 post-SSHRD installation (local Linux)
 
 Run only after the patched erase restore completes, produces
 `tickets/restore-complete.json`, and SSHRD boots with that same AP ticket.
@@ -13,7 +13,7 @@ python3 -u install_sshrd_userland.py --install
 ```
 
 If the install bundle directory is missing, the installer restores it from
-`dist/install-bundle-iphone11.8-22H374.tar.gz` and verifies the pinned archive
+`dist/install-bundle-iphone11.8-22H390.tar.gz` and verifies the pinned archive
 and every bundled file before any device action. The normal-boot finalizer
 uses the same local-only check. No download or separate staging command is
 required. The release archive contains no SSH client key. On `--install`, the
@@ -28,7 +28,7 @@ The installer stops stale `idevicesyslog`/`iproxy`, restarts foreground
 `usbmuxd`, detects the ramdisk's `SSHRD_Script` USB identifier, then starts
 identifier-bound `iproxy -u ... 2222:22`. It uses local `sshpass` and the SSHRD `root/alpine`
 login; no device pairing or host backup is required. Logs go under
-`logs/install/22H374-<ticket-hash>/`.
+`logs/install/22H390-<ticket-hash>/`.
 
 The script discovers APFS devices by their **System**, **Data**, and
 **Preboot** roles, mounts `/mnt1` System read-write, `/mnt2` Data read-write,
@@ -50,7 +50,7 @@ The installer SHA-256 checks `payloads/bootstrap_1900.tar.zst`, stages its
 `var/jb` tree on Data, verifies the extracted tree and atomically moves it to
 `/mnt2/jb`. Existing unmanaged `/mnt2/jb` contents cause a stop, not an
 overwrite. It then verifies the three **pristine** on-device binaries,
-copies only those originals to `/mnt2/xra1n-backup/22H374-<ticket-hash>/`,
+copies only those originals to `/mnt2/xra1n-backup/22H390-<ticket-hash>/`,
 checks each backup by readback, stages the signed patched artifacts on Data,
 rewrites the existing System inodes, and reads back all installed hashes.
 An immediate transfer/readback failure attempts to restore changed binaries

@@ -34,7 +34,7 @@ typedef NSDictionary *(*PFValuesFn)(void);
 //     ldr  xN, [xN, #once]       ldr  x0, [xN, #object]
 //
 // The globals are adjacent, but their order is not ABI-stable. 24B5099f puts
-// the object slot after the once token (`object == once + 8`), while 22H374
+// the object slot after the once token (`object == once + 8`), while 22H390
 // puts it before the token (`object + 8 == once`). The destination registers
 // still distinguish their roles. Requiring adjacency in either direction and
 // a unique pair keeps this fail-closed if Apple changes the implementation.

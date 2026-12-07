@@ -376,7 +376,7 @@ static int register_system_apps_once(void)
     int fd = open(temporary,
                   O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
                   0644);
-    static const char contents[] = "22H374-system-apps-v1\n";
+    static const char contents[] = "22H390-system-apps-v1\n";
     int success = fd >= 0 && fchown(fd, 0, 0) == 0 &&
                   fchmod(fd, 0644) == 0 &&
                   write_all(fd, contents, sizeof(contents) - 1) &&

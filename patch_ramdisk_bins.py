@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transactionally patch and re-sign the XR 22H374 RestoreRamDisk binaries.
+"""Transactionally patch and re-sign the XR 22H390 RestoreRamDisk binaries.
 
 The complete plan is resolved against pristine SHA-256 digests and instruction
 pre-images before either file is changed. Signed bytes are copied through the
