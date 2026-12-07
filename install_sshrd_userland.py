@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "1842ba0c50fdfcacf729795d65e9faf7fbae3d30eec4ead20a21c9d5f6304c24"
+BUNDLE_ARCHIVE_SHA256 = "c8c9b293f77c8f802aab9229f263c88278f2c95a72af63fd5d6a66e06845a62f"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -47,7 +47,7 @@ COMMCENTER_ARTIFACT = BUNDLE / "commcenter/CommCenter"
 COMMCENTER_RECORDS = BUNDLE / "commcenter/patch-records.json"
 GUARDED_HOOK_ROOT = BUNDLE / "tweaks"
 JBBOOT_ARTIFACT = BUNDLE / "jbboot/xra1n-jbboot"
-JBBOOT_SHA256 = "d914b4757e618b45740030176599716bde9c8e8fbea14b357f93c7c146de0561"
+JBBOOT_SHA256 = "63fb2139221dbb1ecd1d96e267e0b94f52962bfe8d008503a68e81c281e455f7"
 JBBOOT_UPGRADABLE_SHA256 = {
     "c82fa988cd501eb007aab668f20b8f320ab66e052187ebb48896c97915198d5b",
     "8d6f719206c8245b9ce1364fec0877b6503aa5f1c2dc803c7288badda714e1bb",
@@ -126,7 +126,7 @@ WIFI_FILES = {
               "/mnt1/usr/sbin/wifid", 0o755),
     "wifi-keychain-shim.dylib": (
         BUNDLE / "userland/wifi/wifi-keychain-shim.dylib",
-        "6176dcb7832c17a42c58ee8b8c58a0acc3b4ff2dadc1316928508ee7c536260f",
+        "28d72cfb28cbab846caf58fadb93868475801b28f5b6b9da21f2ebeddaea4321",
         "/mnt2/jb/usr/lib/wifi-keychain-shim.dylib", 0o755),
 }
 WIFID_PRISTINE_SHA256 = "e982be216989321f4f82d2fc0bf1bd69b69745cba5c92106fd7b8f70a29bd8b4"

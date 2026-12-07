@@ -69,7 +69,7 @@ at the following repository paths:
 | `kernelcache.patched-0x891-full-aks.im4p` | `6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb32609a8f3228352df51` |
 | `RestoreRamDisk.patched.im4p` | `73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029` |
 | `RestoreRamDisk.sshrd.im4p` | `5a5157f25fd18b37834749e5e3d087bfd2d196b4e95364e848eec8cdde421226` |
-| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `1842ba0c50fdfcacf729795d65e9faf7fbae3d30eec4ead20a21c9d5f6304c24` |
+| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `c8c9b293f77c8f802aab9229f263c88278f2c95a72af63fd5d6a66e06845a62f` |
 
 Check the bundled host tools before using the device:
 
