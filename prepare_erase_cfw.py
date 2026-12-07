@@ -30,10 +30,10 @@ RESTORE = ROOT / "work/restore"
 KERNEL = ROOT / "kernelcache.patched-0x891-full-aks.im4p"
 RAMDISK = ROOT / "RestoreRamDisk.patched.im4p"
 RECORD = RESTORE / "cfw-artifacts.json"
-PROFILE = "iphone11,8-n841ap-22H374"
+PROFILE = "iphone11,8-n841ap-22H390"
 PINNED_ARTIFACTS = {
-    KERNEL.name: "900fb9e106ef5c9d9a7085add1ca0133071f9a0e41a3969c69af6d49cb5f0cbe",
-    RAMDISK.name: "6fc6e23cbd5a9955aad9d5e4f4025c2145c9e82719660c8bbf751813935f5f76",
+    KERNEL.name: "6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb09a8f3228352df51",
+    RAMDISK.name: "73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029",
 }
 REPLACEMENTS = {
     "iBEC": "iBEC.im4p",
@@ -65,8 +65,8 @@ def run(*args: object) -> None:
 
 def identity() -> dict:
     manifest = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())
-    if manifest.get("ProductBuildVersion") != "22H374":
-        raise RuntimeError("CFW is not the reviewed 22H374 IPSW")
+    if manifest.get("ProductBuildVersion") != "22H390":
+        raise RuntimeError("CFW is not the reviewed 22H390 IPSW")
     matches = [item for item in manifest["BuildIdentities"]
                if item.get("Info", {}).get("DeviceClass") == "n841ap"
                and item.get("Info", {}).get("Variant") == "Customer Erase Install (IPSW)"]

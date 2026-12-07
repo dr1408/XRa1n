@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare an isolated XR 22H374 normal-boot set (no device I/O)."""
+"""Prepare an isolated XR 22H390 normal-boot set (no device I/O)."""
 
 from __future__ import annotations
 
@@ -55,8 +55,8 @@ def digest(path: Path) -> str:
 
 def identity() -> dict:
     manifest = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())
-    if manifest.get("ProductBuildVersion") != "22H374":
-        raise RuntimeError("BuildManifest is not 22H374")
+    if manifest.get("ProductBuildVersion") != "22H390":
+        raise RuntimeError("BuildManifest is not 22H390")
     matches = [item for item in manifest["BuildIdentities"]
                if item.get("Info", {}).get("DeviceClass") == "n841ap"
                and item.get("Info", {}).get("Variant") == "Customer Erase Install (IPSW)"]
@@ -173,7 +173,7 @@ def build(items: dict, ticket: Path, kernel: Path, serial: bool = False) -> None
                 shutil.copy2(path, BOOTSET / path.name)
         names = sorted(p for p in BOOTSET.iterdir() if p.suffix == ".img4" or p.name == "iBSS.raw")
         records = {p.name: {"bytes": p.stat().st_size, "sha256": digest(p)} for p in names}
-        document = {"schema": 1, "mode": "normal", "profileID": "iphone11,8-n841ap-22H374",
+        document = {"schema": 1, "mode": "normal", "profileID": "iphone11,8-n841ap-22H390",
                     "serial": serial,
                     "ticketSha256": digest(ticket), "kernelArtifactSha256": digest(kernel),
                     "kernelUSBRestrictedModeRestorePredicate": usb_policy_patch,

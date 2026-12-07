@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild or verify the 22H374 restore/SSHRD iBoot stage patches offline."""
+"""Rebuild or verify the 22H390 restore/SSHRD iBoot stage patches offline."""
 
 from __future__ import annotations
 

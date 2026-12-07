@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and verify the dedicated n841/22H374 SSHRD boot set."""
+"""Build and verify the dedicated n841/22H390 SSHRD boot set."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from boot_stage import require_stage_args
 
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_ARCHIVE = ROOT / "SSHRestoreRamDisk-iPhone11,8-22H374.zip"
+DEFAULT_ARCHIVE = ROOT / "SSHRestoreRamDisk-iPhone11,8-22H390.zip"
 DEFAULT_TICKET = ROOT / "tickets/apticket.im4m"
 DEFAULT_BOOTSET = ROOT / "work/sshrd-bootset"
 IBSS = ROOT / "work/sshrd/iBSS.ramdisk.raw.patched"

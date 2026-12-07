@@ -121,7 +121,7 @@ def main() -> None:
                         default=host_tool("idevicerestore"))
     parser.add_argument("--usbliter8ctl", type=Path,
                         default=host_tool("usbliter8ctl"))
-    parser.add_argument("--profile-id", default="iphone11,8-n841ap-22H374")
+    parser.add_argument("--profile-id", default="iphone11,8-n841ap-22H390")
     parser.add_argument("--expected-ecid", required=True,
                         help="ECID pinned by the runner before the iBSS handoff")
     parser.add_argument("--ca-bundle", type=Path,

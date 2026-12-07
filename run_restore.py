@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command, monitored XRa1n erase-restore for n841ap/22H374."""
+"""One-command, monitored XRa1n erase-restore for n841ap/22H390."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Run the complete monitored XRa1n erase-restore for "
-            "iPhone11,8 on 22H374. This erases the target device."
+            "iPhone11,8 on 22H390. This erases the target device."
         )
     )
     mode = parser.add_mutually_exclusive_group()
@@ -418,7 +418,7 @@ def main(argv: list[str] | None = None) -> None:
             if rejected:
                 raise RuntimeError(f"kernel boot rejected; serial evidence: {rejected}")
         RESTORE_COMPLETE.write_text(json.dumps({
-            "profileID": "iphone11,8-n841ap-22H374",
+            "profileID": "iphone11,8-n841ap-22H390",
             "ecid": ecid,
             "ticketSha384": hashlib.sha384(ticket.read_bytes()).hexdigest().upper(),
             "completedAtUTC": datetime.now(timezone.utc).isoformat(),

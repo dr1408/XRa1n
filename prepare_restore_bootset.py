@@ -80,7 +80,7 @@ def build(ticket: Path, output: Path = BOOTSET, serial: bool = False) -> dict:
             target = output / source.name
             shutil.copy2(source, target)
             records[source.name] = {"bytes": target.stat().st_size, "sha256": digest(target)}
-        manifest = {"schema": 1, "mode": "restore", "profileID": "iphone11,8-n841ap-22H374",
+        manifest = {"schema": 1, "mode": "restore", "profileID": "iphone11,8-n841ap-22H390",
                     "serial": serial,
                     "ticketSha256": digest(ticket), "artifacts": records}
         (output / "xra1n-boot.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

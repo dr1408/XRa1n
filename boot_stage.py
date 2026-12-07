@@ -41,7 +41,7 @@ def selected_ticket(path: Path | None = None, *, require_complete: bool = True) 
         marker = json.loads(RESTORE_COMPLETE.read_text())
         if marker.get("ticketSha384") != hashlib.sha384(data).hexdigest().upper():
             raise RuntimeError("selected ticket does not match completed patched erase restore")
-        if marker.get("profileID") != "iphone11,8-n841ap-22H374":
+        if marker.get("profileID") != "iphone11,8-n841ap-22H390":
             raise RuntimeError("completed restore marker has wrong device/build profile")
     return ticket
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tethered, non-erase normal boot for n841ap/22H374."""
+"""Tethered, non-erase normal boot for n841ap/22H390."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def sha256(path: Path) -> str:
 
 def validate(ticket: Path, serial: bool = False) -> dict:
     manifest = json.loads((BOOTSET / "xra1n-boot.json").read_text())
-    if manifest.get("mode") != "normal" or manifest.get("profileID") != "iphone11,8-n841ap-22H374":
+    if manifest.get("mode") != "normal" or manifest.get("profileID") != "iphone11,8-n841ap-22H390":
         raise RuntimeError("wrong bootset mode/profile")
     if manifest.get("serial") != serial:
         raise RuntimeError("bootset serial mode does not match requested mode")
