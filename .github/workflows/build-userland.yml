@@ -222,7 +222,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > work/output/README.txt <<'EOF'
-          XRa1n / iPhone11,8 / iOS 18.7.10 (22H374) userland build
+          XRa1n / iPhone11,8 / iOS 18.7.12 (22H390) userland build
 
           daemons/: three guarded patched, entitlement-preserving ad-hoc signed daemons.
           launchd: guarded weak /usr/lib/lhook dependency; stock CodeDirectory
@@ -235,7 +235,7 @@ jobs:
           wifi/wifi-keychain-shim.dylib: XR-only file-backed AirPort credential
                    adapter; no lockdownd or pairing behavior.
           hook/: Liter8-derived universal arm64+arm64e signed hook payloads.
-          setup/Setup: XR 22H374 Setup executable, 58 class-owned methods
+          setup/Setup: XR 22H390 Setup executable, 58 class-owned methods
                        patched and ad-hoc signed with Liter8's original
                        identifier/entitlement-preserving ldid sequence.
           setup/Setup.records.json: guarded XR patch-site evidence.
@@ -252,7 +252,7 @@ jobs:
       - name: Upload verified build
         uses: actions/upload-artifact@v4
         with:
-          name: xr-22H374-userland
+          name: xr-22H390-userland
           path: work/output/
           if-no-files-found: error
           retention-days: 7

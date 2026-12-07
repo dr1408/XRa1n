@@ -2,7 +2,7 @@
  * Other login commands retain their original behavior.
  *
  * Ported from Liter8-iPad8 device/appfix/newterm-login.c for XRa1n:
- * iPhone11,8 (n841ap) / iOS 18.7.10 (22H374). The Data volume is mounted
+ * iPhone11,8 (n841ap) / iOS 18.7.12 (22H390). The Data volume is mounted
  * nosuid, so the setuid bit on /var/jb/usr/bin/login does not elevate.
  * Instead, this adapter uses posix_spawn persona attributes to spawn a
  * child inside the existing persona 99 as uid/gid 0, then re-enters as
@@ -29,7 +29,7 @@ int main(int argc,char **argv){
  if(!match || geteuid()==0){execve(original,argv,environ);return 1;}
  char machine[64]={0},build[64]={0};size_t n=sizeof(machine);
  if(sysctlbyname("hw.machine",machine,&n,0,0))return 2;
- n=sizeof(build);if(sysctlbyname("kern.osversion",build,&n,0,0)||strcmp(machine,"iPhone11,8")||strcmp(build,"22H374"))return 2;
+ n=sizeof(build);if(sysctlbyname("kern.osversion",build,&n,0,0)||strcmp(machine,"iPhone11,8")||strcmp(build,"22H390"))return 2;
  int (*persona)(posix_spawnattr_t *,uid_t,uint32_t)=dlsym(RTLD_DEFAULT,"posix_spawnattr_set_persona_np");
  int (*uid)(posix_spawnattr_t *,uid_t)=dlsym(RTLD_DEFAULT,"posix_spawnattr_set_persona_uid_np");
  int (*gid)(posix_spawnattr_t *,gid_t)=dlsym(RTLD_DEFAULT,"posix_spawnattr_set_persona_gid_np");

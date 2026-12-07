@@ -1,4 +1,4 @@
-// XR 22H374 adaptation of Liter8-iPad8's LocalStorage persona compatibility
+// XR 22H390 adaptation of Liter8-iPad8's LocalStorage persona compatibility
 // hook. Process-local only: no kernel persona, registration, or keybag edits.
 #import <Foundation/Foundation.h>
 #import <objc/message.h>
@@ -182,7 +182,7 @@ __attribute__((constructor)) static void install(void) {
             strcmp(machine, "iPhone11,8")) return;
         size = sizeof(build);
         if (sysctlbyname("kern.osversion", build, &size, NULL, 0) ||
-            strcmp(build, "22H374")) return;
+            strcmp(build, "22H390")) return;
 
         dlopen("/System/Library/PrivateFrameworks/UserManagement.framework/UserManagement", RTLD_NOW);
         dlopen("/System/Library/Frameworks/ExtensionFoundation.framework/ExtensionFoundation", RTLD_NOW);

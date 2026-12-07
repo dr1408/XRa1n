@@ -132,7 +132,7 @@ jobs:
           for name in pfruntimeprobe pfwatch; do
             lipo -create "$OUT/${name}.arm64" "$OUT/${name}.arm64e" \
               -output "$OUT/${name}"
-            # On XR 22H374 the task-port entitlements cause a pre-main exec
+            # On XR 22H390 the task-port entitlements cause a pre-main exec
             # rejection. Keep ldid's ad-hoc signature, but omit entitlements;
             # the separate guarded AMFI task-port kernel patch is tested next.
             ldid -S -Cadhoc "$OUT/${name}"
@@ -212,7 +212,7 @@ jobs:
           strings -a work/xr-runtime-fixes/l8files.dylib \
             | grep -Fx '/var/jb/.xra1n-files'
           strings -a work/xr-runtime-fixes/l8files.dylib \
-            | grep -Fx '22H374'
+            | grep -Fx '22H390'
           python3 - <<'PY'
           import plistlib
           with open('work/xr-runtime-fixes/l8localauth.plist', 'rb') as f:
@@ -258,7 +258,7 @@ jobs:
           strings -a work/xr-runtime-fixes/newterm-login \
             | grep -Fx 'iPhone11,8'
           strings -a work/xr-runtime-fixes/newterm-login \
-            | grep -Fx '22H374'
+            | grep -Fx '22H390'
           strings -a work/xr-runtime-fixes/newterm-login \
             | grep -Fx '/var/jb/usr/bin/login.liter8-real'
           strings -a work/xr-runtime-fixes/newterm-helper \
