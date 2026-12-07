@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "c8c9b293f77c8f802aab9229f263c88278f2c95a72af63fd5d6a66e06845a62f"
+BUNDLE_ARCHIVE_SHA256 = "e2ea744c86ad5c7c8913a826a9e826a8c62b4a53c973bccd471f05f8d183b00f"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -56,7 +56,7 @@ JBBOOT_UPGRADABLE_SHA256 = {
 }
 JBBOOT_PATH = "/mnt1/usr/local/bin/xra1n-jbboot"
 SILEO_ARTIFACT = BUNDLE / "apps/Sileo.app.tar.gz"
-SILEO_ARCHIVE_SHA256 = "648acf1e4230ca7c962394f2c652519e737b8041b27a4a8d92bb03d60db33b99"
+SILEO_ARCHIVE_SHA256 = "783aa35b72afdda2242f506383cb1d1fcdcd40ba58664bca99e4117229eee890"
 SILEO_BINARY_SHA256 = "b26abe6bd2cb4557dbcc381d2f8300cc21fc84cca1714e7671b5988e0d2e2cc3"
 SILEO_HELPER_SHA256 = "b108b9381bba5f0e503bcf8e8c17d8f8947c97529345b98b171fef2bde7e5f2a"
 SILEO_PATH = "/mnt1/Applications/Sileo.app"
