@@ -33,8 +33,8 @@ class SSHRDInstallerTests(unittest.TestCase):
     def test_missing_bundle_restores_only_verified_local_archive(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            bundle = root / "install-bundle/iphone11,8-22H374"
-            archive_path = root / "dist/install-bundle-iphone11.8-22H374.tar.gz"
+            bundle = root / "install-bundle/iphone11,8-22H390"
+            archive_path = root / "dist/install-bundle-iphone11.8-22H390.tar.gz"
             archive_path.parent.mkdir()
             payload = b"reviewed fixture\n"
             checksum = installer.digest(payload)

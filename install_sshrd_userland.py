@@ -27,9 +27,9 @@ from boot_stage import selected_ticket
 from host_tools import configure as configure_host_tools, tool as host_tool
 
 ROOT = Path(__file__).resolve().parent
-BUNDLE = ROOT / "install-bundle/iphone11,8-22H374"
-BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H374.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "bc4ce4585c9b04faafd07996143e6b0f6fa099738727eded5cce984f33b577c2"
+BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
+BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
+BUNDLE_ARCHIVE_SHA256 = "e699416e0295d1ed90c34bf045f755424ba64de83ba477e9d354d9edb75a8104"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -150,7 +150,7 @@ XR_RUNTIME_FILES = {
                           "d77ac9bd85af38d8e01174496dec7ee9fc97f61fe57eb7b387f5ca13d7fb0d0e",
                           "/mnt2/jb/usr/lib/TweakInject/l8localauth.plist", 0o644),
     "l8files.dylib": (BUNDLE / "runtime/l8files.dylib",
-                       "f97a68c9c376bb4c214c79aa64dc376591e9a2d7c17e455f326bdfa525c6136e",
+                       "75c4802616af54163290a931675c57e60864bf46a187a82d286fcd46705decc8",
                        "/mnt2/jb/usr/lib/TweakInject/l8files.dylib", 0o755),
     "l8files.plist": (BUNDLE / "runtime/l8files.plist",
                        "9d651028ca8675d72938ea255cda9c6c4c0db5ff1466a272e6f64d07b7eecf79",
@@ -697,7 +697,7 @@ def install_daemons(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> N
     # System file. No original binary is copied to the Linux host.
     for name, (target, pristine_hash) in TARGETS.items():
         if digest(usb.read(target)) != pristine_hash:
-            raise RuntimeError(f"device {name} does not match pristine 22H374; no daemon changes made")
+            raise RuntimeError(f"device {name} does not match pristine 22H390; no daemon changes made")
         backup_path = f"{backup}/{name}"
         usb.script(f"""
 set -eu
@@ -812,7 +812,7 @@ def install_setup(usb: USBSSH, ticket_id: str, signed: bytes) -> None:
         print("[+] Setup already matches signed patch; pristine backup verified", flush=True)
         return
     if current_hash != SETUP_PRISTINE_SHA256:
-        raise RuntimeError("device Setup is not pristine XR 22H374; refusing replacement")
+        raise RuntimeError("device Setup is not pristine XR 22H390; refusing replacement")
 
     original_stat = usb.call(f"/bin/ls -ln {q(SETUP_PATH)}").stdout.decode().split()
     usb.script(f"""
@@ -874,7 +874,7 @@ def install_jbboot(usb: USBSSH, ticket_id: str, helper: bytes) -> None:
     current_job = jobs.get(JBBOOT_CACHE_KEY)
     if current_job is not None and current_job != JBBOOT_JOB:
         raise RuntimeError("installed launchd cache has a conflicting jbboot job")
-    # A freshly erased 22H374 cache has 628 stock jobs.  The previous
+    # A freshly erased 22H390 cache has 628 stock jobs.  The previous
     # installation had one unrelated experimental job, which made the old
     # guard appear to be 629 before jbboot was added.
     current_dropbear = jobs.get(DROPBEAR_CACHE_KEY)
@@ -883,7 +883,7 @@ def install_jbboot(usb: USBSSH, ticket_id: str, helper: bytes) -> None:
     expected_count = 628 + int(current_job is not None) + int(current_dropbear is not None)
     if len(jobs) != expected_count:
         raise RuntimeError(
-            f"launchd cache has {len(jobs)} jobs; expected {expected_count} for XR 22H374"
+            f"launchd cache has {len(jobs)} jobs; expected {expected_count} for XR 22H390"
         )
 
     patched_cache = build_jbboot_cache(original_cache)
@@ -1702,7 +1702,7 @@ def main() -> None:
     patches["authorized_keys"] = (validate_ssh_public_key(args.ssh_public_key.read_bytes())
                                   if args.ssh_public_key is not None else normal_ssh_public_key())
     ticket = selected_ticket()
-    ticket_id = "22H374-" + hashlib.sha384(ticket.read_bytes()).hexdigest().upper()[:24]
+    ticket_id = "22H390-" + hashlib.sha384(ticket.read_bytes()).hexdigest().upper()[:24]
     usb = USBSSH(ROOT / "logs/install" / ticket_id)
     try:
         usb.start()
