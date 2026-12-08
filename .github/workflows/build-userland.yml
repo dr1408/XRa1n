@@ -239,18 +239,6 @@ jobs:
             work/output/hook/systemhook.dylib \
             work/output/hook/sbextissue
 
-      - name: Build XR l8keychain.dylib
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p work/output/keychain
-          (
-            cd userland/keychain
-            ./build.sh
-          )
-          cp userland/keychain/l8keychain.dylib \
-             work/output/keychain/l8keychain.dylib
-
       - name: Write artifact manifest
         shell: bash
         run: |
@@ -261,7 +249,8 @@ jobs:
           daemons/: guarded patched, entitlement-preserving ad-hoc signed daemons.
           daemons/securityd: XR securityd with the guarded weak
                              /usr/lib/l8keychain.dylib dependency and repaired
-                             stock CodeDirectory page hashes.
+                             stock CodeDirectory page hashes. The matching
+                             dylib is built by XR Runtime Fixes.
           launchd: guarded weak /usr/lib/lhook dependency; stock CodeDirectory
                    code-slot hashes repaired without replacing special slots.
           pairing/lockdownd: guarded weak /usr/lib/xra1n-pair.dylib dependency;

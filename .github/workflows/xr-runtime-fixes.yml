@@ -28,6 +28,20 @@ jobs:
           command -v ldid
           xcrun --sdk iphoneos --show-sdk-path
 
+      - name: Build XR l8keychain.dylib
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/xr-runtime-fixes
+          (
+            cd xr-runtime-fixes/keychain
+            ./build.sh
+          )
+          cp xr-runtime-fixes/keychain/l8keychain.dylib \
+             work/xr-runtime-fixes/l8keychain.dylib
+          python3 verify_userland_signature.py \
+            work/xr-runtime-fixes/l8keychain.dylib
+
       - name: Build pairing and coreauth dylibs
         shell: bash
         run: |
@@ -280,6 +294,7 @@ jobs:
           path: |
             work/xr-runtime-fixes/xra1n-pair.dylib
             work/xr-runtime-fixes/xra1n-coreauth.dylib
+            work/xr-runtime-fixes/l8keychain.dylib
             work/xr-runtime-fixes/l8persona.dylib
             work/xr-runtime-fixes/l8persona.plist
             work/xr-runtime-fixes/l8localauth.dylib

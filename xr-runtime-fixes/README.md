@@ -6,6 +6,13 @@ The pairing payloads are `xra1n-pair.dylib` and `xra1n-coreauth.dylib`.
 Both artifacts contain arm64 and arm64e slices and are ad-hoc signed without
 entitlements.
 
+The `keychain/` directory owns the XR `l8keychain.dylib` source and build
+recipe. The XR Runtime Fixes workflow builds and verifies that dylib, then
+publishes it as a runtime artifact. The Build XR Userland workflow separately
+builds the matching weak-load `securityd` and the final installer bundle pairs
+the two artifacts under `userland/keychain/`. The master key is provisioned
+only on the device and is never included in GitHub artifacts.
+
 `build-userland.yml` now builds the matching release-only `pairing/lockdownd`
 from the pinned 22H390 System original in `bins/lockdownd`. It adds exactly
 one weak load, `/usr/lib/xra1n-pair.dylib`, repairs the preserved signature's
