@@ -166,7 +166,7 @@ touches `login` or NewTerm.
 
 - **[Paradigm Shift](https://web.archive.org/web/20260618141609/https://ps.tc/pages/blog-usbliter8.html):** original usbliter8 SecureROM exploit.
 - **wh1te4ever and [usbliter8-fun](https://github.com/wh1te4ever/usbliter8-fun):** early custom-firmware and ramdisk work.
-- **0xjohnnydev and [his usbliter8-fun fork](https://github.com/0xjohnnydev/usbliter8-fun):** standard-iPhone-11 port and documented restore/boot work that informed the XR workflow. XRa1n's XR-adapted file-backed `wifid` credential shim follows his [Wi-Fi shim implementation](https://github.com/0xjohnnydev/usbliter8-fun/commit/4eb88b100ff26b9653b8bba777ecf948aadf9cf6), which in turn identifies [surrealra1n commit `a52b864`](https://github.com/pwnerblu/surrealra1n/commit/a52b864540c3a5013762755cdd73d4f2769308f5) as the earlier file-backed keychain-shim design.
+- **0xjohnnydev and [his usbliter8-fun fork](https://github.com/0xjohnnydev/usbliter8-fun):** standard-iPhone-11 port and documented restore/boot work that informed the XR workflow.
 - **Xplo8E and [Liter8](https://github.com/Xplo8E/Liter8):** firmware patching and boot workflow, restore/userland work, and the basis for several XR runtime fixes.
 - **gru2007 and [Liter8-iPad8](https://github.com/gru2007/Liter8-iPad8):** task-port and Files compatibility research used in the XR port.
 - **[Procursus](https://github.com/ProcursusTeam/Procursus):** rootless bootstrap and package repository.
