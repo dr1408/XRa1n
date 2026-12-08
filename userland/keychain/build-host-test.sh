@@ -71,11 +71,10 @@ int main(void)
     dest_len = (int)sizeof(out);
     rc = l8_aks_wrap_key(secret, 40, 6, 0, out, &dest_len, &actual_class);
     check("wrap class 6 succeeds", rc == 0);
-    check("wrap reports blob length", dest_len == (int)blob_length_for(40));
+    check("wrap reports native token length", dest_len == kNativeTokenBytes);
     check("wrap sets actual_class", actual_class == 6);
-    check("wrap carries L8KC magic", dest_len > 24 && memcmp(out, "L8KC", 4) == 0);
-    check("wrap carries class byte", out[5] == 6);
-    check("wrap is not plaintext", memcmp(out + 24, secret, 8) != 0);
+    check("wrap carries a valid token", dest_len == kNativeTokenBytes &&
+          token_valid(out, 6));
 
     uint8_t back[512];
     int back_len = (int)sizeof(back);
@@ -88,7 +87,8 @@ int main(void)
     int dest_len2 = (int)sizeof(out2);
     rc = l8_aks_unwrap_key(out, dest_len, 6, 0, back, &back_len);
     rc = l8_aks_wrap_key(secret, 40, 6, 0, out2, &dest_len2, &actual_class);
-    check("fresh nonce makes distinct blob", dest_len == dest_len2 && memcmp(out, out2, (size_t)dest_len) != 0);
+    check("fresh token makes distinct handle", dest_len == dest_len2 &&
+          memcmp(out, out2, (size_t)dest_len) != 0);
     check("second blob unwraps too",
           l8_aks_unwrap_key(out2, dest_len2, 6, 0, back, &back_len) == 0 &&
           back_len == 40 && memcmp(back, secret, 40) == 0);
@@ -97,7 +97,8 @@ int main(void)
     uint8_t meta[256];
     int meta_len = (int)sizeof(meta);
     rc = l8_aks_wrap_key(secret, 40, 39, 0, meta, &meta_len, &actual_class);
-    check("wrap class 39 (metadata) succeeds", rc == 0 && meta_len == (int)blob_length_for(40));
+    check("wrap class 39 (metadata) succeeds", rc == 0 &&
+          meta_len == kNativeTokenBytes && token_valid(meta, 39));
     back_len = (int)sizeof(back);
     rc = l8_aks_unwrap_key(meta, meta_len, 39, 0, back, &back_len);
     check("unwrap class 39 round-trips", rc == 0 && back_len == 40);
@@ -107,7 +108,8 @@ int main(void)
     uint8_t ck[256];
     int ck_len = (int)sizeof(ck);
     rc = l8_aks_wrap_key(secret, 40, 7, 0, ck, &ck_len, &actual_class);
-    check("wrap class 7 (ck, Wi-Fi) succeeds", rc == 0 && ck_len == (int)blob_length_for(40));
+    check("wrap class 7 (ck, Wi-Fi) succeeds", rc == 0 &&
+          ck_len == kNativeTokenBytes && token_valid(ck, 7));
     back_len = (int)sizeof(back);
     rc = l8_aks_unwrap_key(ck, ck_len, 7, 0, back, &back_len);
     check("unwrap class 7 round-trips", rc == 0 && back_len == 40 && memcmp(back, secret, 40) == 0);
@@ -146,15 +148,30 @@ int main(void)
     rc = l8_aks_wrap_key(secret, 40, 8, 0, out, &dest_len, &actual_class);
     check("unserved class 8 passes through", stub_hits == 1 && rc == 0xe00002f0);
 
-    /* A blob with a corrupted MAC must fail, not decrypt. Re-wrap a fresh
-     * class-6 blob first: the earlier tests reuse out as scratch. */
+    /* A sidecar with a corrupted MAC must fail, not decrypt. */
     dest_len = (int)sizeof(out);
     rc = l8_aks_wrap_key(secret, 40, 6, 0, out, &dest_len, &actual_class);
     check("fresh class-6 wrap for tamper test", rc == 0);
-    out[dest_len - 1] ^= 0x40;
+    char tamper_path[PATH_MAX];
+    int tamper_fd = token_path(out, tamper_path, sizeof(tamper_path))
+                        ? open(tamper_path, O_RDWR) : -1;
+    if (tamper_fd >= 0) {
+        struct stat tamper_st;
+        if (fstat(tamper_fd, &tamper_st) == 0 && tamper_st.st_size > 0) {
+            uint8_t last;
+            lseek(tamper_fd, -1, SEEK_END);
+            if (read(tamper_fd, &last, 1) == 1) {
+                last ^= 0x40;
+                lseek(tamper_fd, -1, SEEK_END);
+                (void)write(tamper_fd, &last, 1);
+            }
+        }
+        close(tamper_fd);
+    }
     back_len = (int)sizeof(back);
     rc = l8_aks_unwrap_key(out, dest_len, 6, 0, back, &back_len);
-    check("tampered blob refuses to decrypt", rc == 0xe00002fc && back_len == (int)sizeof(back));
+    check("tampered sidecar refuses to decrypt",
+          rc == 0xe00002fc && back_len == (int)sizeof(back));
 
     /* A non-L8KC blob passes through (an AKS blob from a previous life). */
     stub_hits = 0;
@@ -198,6 +215,7 @@ xcrun clang -arch arm64 \
     -DL8KEYCHAIN_MARKER_SYSTEM='"/tmp/l8kc-sandbox/marker-system"' \
     -DL8KEYCHAIN_MARKER_DATA='"/tmp/l8kc-sandbox/marker-data"' \
     -DL8KEYCHAIN_MASTER_PATH='"/tmp/l8kc-sandbox/master"' \
+    -DL8KEYCHAIN_SIDECAR_DIR='"/tmp/l8kc-sandbox/blobs"' \
     -o "$OUT" .host-test-main.c
 
 mkdir -p /tmp/l8kc-sandbox
@@ -207,4 +225,5 @@ cp "$OUT" "/tmp/l8kc-sandbox/securityd-host-test" 2>/dev/null || true
 "/tmp/l8kc-sandbox/securityd-host-test"
 rc=$?
 rm -f "$OUT" "/tmp/l8kc-sandbox/securityd-host-test" .host-test-main.c
+rm -rf /tmp/l8kc-sandbox/blobs
 exit $rc

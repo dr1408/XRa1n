@@ -31,7 +31,8 @@
  * E04-securityd-classkey-provider.md. v2 removes both variables by following
  * the proven shim recipe exactly.)
  *
- * Blob format (same bytes v1 used, so a master key already minted survives):
+ * Internal blob format (same bytes v1 used, so a master key already minted
+ * survives):
  *
  *     offset  size  field
  *     0       4     magic 'L8KC'
@@ -67,16 +68,17 @@
  *                                  int *dest_len);
  *
  * dest_len[0] arrives holding the destination length (the caller sizes it
- * from its CFMutableData) and must leave holding the produced length; both
- * functions return 0 on success, and ks_crypt then grows its destination to
- * dest_len[0] and treats the item as processed. This mirrors what the real
- * client functions relay from the kernel reply.
+ * from its CFMutableData) and must leave holding the produced length. XR's
+ * native caller supplies 40 bytes for a 32-byte wrapped key. Therefore the
+ * public result is a 40-byte authenticated token; the internal L8KC blob is
+ * kept in L8KEYCHAIN_SIDECAR_DIR and is never copied into securityd's buffer.
  */
 
 #include <CommonCrypto/CommonCrypto.h>
 #include <mach/kern_return.h>
 #include <sys/stat.h>
 #include <sys/syslog.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <pthread.h>
@@ -85,6 +87,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 
 /* Overridable so the host test can compile this source into a harness that
  * calls the replacements and stub replacees directly, without dyld. */
@@ -154,6 +157,12 @@ enum {
     kBlobHeader = 8,
     kBlobNonce = 16,
     kBlobMac = 32,
+    /* Native AKS returns 40 bytes for a 32-byte wrapped key.  Keep that
+     * caller-visible contract and store the authenticated L8KC record in a
+     * securityd-owned sidecar. */
+    kNativeTokenBytes = 40,
+    kNativeTokenPayload = 32,
+    kNativeTokenMac = 8,
 };
 
 enum {
@@ -169,6 +178,10 @@ enum {
 };
 
 #define L8KC_VERSION kL8KCVersion
+
+#ifndef L8KEYCHAIN_SIDECAR_DIR
+#define L8KEYCHAIN_SIDECAR_DIR "/private/var/Keychains/xra1n-keychain-blobs"
+#endif
 
 static const char *const kMarkers[] = {
     L8KEYCHAIN_MARKER_SYSTEM,
@@ -378,6 +391,109 @@ static bool blob_parse(const uint8_t *blob, size_t blob_len, int keyclass,
     return true;
 }
 
+/* The 40-byte value returned to securityd is an opaque native-sized handle.
+ * The full authenticated L8KC record remains in a private sidecar.  The
+ * token is not secret; its MAC prevents accepting arbitrary filenames or a
+ * token under the wrong keyclass. */
+static void token_mac(const uint8_t token[kNativeTokenPayload], int keyclass,
+                      uint8_t out[kNativeTokenMac])
+{
+    uint8_t input[kNativeTokenPayload + 1];
+    uint8_t full[32];
+    uint8_t mk[32];
+    memcpy(input, token, kNativeTokenPayload);
+    input[kNativeTokenPayload] = (uint8_t)keyclass;
+    mac_key(mk);
+    CCHmac(kCCHmacAlgSHA256, mk, sizeof(mk), input, sizeof(input), full);
+    memcpy(out, full, kNativeTokenMac);
+}
+
+static bool token_valid(const uint8_t token[kNativeTokenBytes], int keyclass)
+{
+    uint8_t want[kNativeTokenMac];
+    uint8_t diff = 0;
+    token_mac(token, keyclass, want);
+    for (size_t i = 0; i < sizeof(want); i++)
+        diff |= (uint8_t)(want[i] ^ token[kNativeTokenPayload + i]);
+    return diff == 0;
+}
+
+static bool token_path(const uint8_t token[kNativeTokenBytes], char *out,
+                       size_t out_len)
+{
+    static const char hex[] = "0123456789abcdef";
+    size_t prefix = strlen(L8KEYCHAIN_SIDECAR_DIR);
+    size_t need = prefix + 1 + (kNativeTokenBytes * 2) + 1;
+    if (out_len < need)
+        return false;
+    memcpy(out, L8KEYCHAIN_SIDECAR_DIR, prefix);
+    out[prefix] = '/';
+    for (size_t i = 0; i < kNativeTokenBytes; i++) {
+        out[prefix + 1 + i * 2] = hex[token[i] >> 4];
+        out[prefix + 2 + i * 2] = hex[token[i] & 0xf];
+    }
+    out[need - 1] = '\0';
+    return true;
+}
+
+static bool sidecar_store(const uint8_t token[kNativeTokenBytes],
+                          const uint8_t *blob, size_t blob_len)
+{
+    char path[PATH_MAX];
+    char tmp[PATH_MAX];
+    if (!token_path(token, path, sizeof(path)))
+        return false;
+    if (mkdir(L8KEYCHAIN_SIDECAR_DIR, S_IRWXU) != 0 && errno != EEXIST)
+        return false;
+    int n = snprintf(tmp, sizeof(tmp), "%s.tmp.%d", path, getpid());
+    if (n <= 0 || (size_t)n >= sizeof(tmp))
+        return false;
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW,
+                  S_IRUSR | S_IWUSR);
+    if (fd < 0)
+        return false;
+    ssize_t wrote = write(fd, blob, blob_len);
+    bool ok = wrote == (ssize_t)blob_len && fsync(fd) == 0;
+    close(fd);
+    if (!ok) {
+        unlink(tmp);
+        return false;
+    }
+    if (rename(tmp, path) != 0) {
+        unlink(tmp);
+        return false;
+    }
+    return true;
+}
+
+static uint8_t *sidecar_load(const uint8_t token[kNativeTokenBytes],
+                             size_t *blob_len)
+{
+    char path[PATH_MAX];
+    struct stat st;
+    if (!token_path(token, path, sizeof(path)) || stat(path, &st) != 0 ||
+        !S_ISREG(st.st_mode) || st.st_size <= 0 ||
+        st.st_size > (off_t)(L8KEYCHAIN_MAXIMUM_ITEM_BYTES + 56))
+        return NULL;
+    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
+        return NULL;
+    size_t len = (size_t)st.st_size;
+    uint8_t *buf = malloc(len);
+    if (buf == NULL) {
+        close(fd);
+        return NULL;
+    }
+    ssize_t got = read(fd, buf, len);
+    close(fd);
+    if (got != (ssize_t)len) {
+        free(buf);
+        return NULL;
+    }
+    *blob_len = len;
+    return buf;
+}
+
 /* ------------------------------------------------------------------ */
 /* Replacements                                                        */
 /* ------------------------------------------------------------------ */
@@ -446,15 +562,13 @@ static kern_return_t l8_aks_wrap_key(const void *source, int source_len,
     }
 
     size_t blob_len = blob_length_for((size_t)source_len);
-    /* Capacity gate before the final memcpy: the L8KC envelope is
-     * source_len + 56 bytes and the request gate only checked dest_len for
-     * non-NULL. A caller that sizes its buffer for the raw source would be
-     * overrun here. Pass through so the write fails honestly instead of
-     * corrupting the caller. */
-    if (*dest_len < (int)blob_len) {
+    /* The native AKS caller supplies a 40-byte destination for a 32-byte
+     * wrapped key.  Do not make securityd's CFMutableData larger from this
+     * interposer: its pointer is already fixed. */
+    if (*dest_len < kNativeTokenBytes) {
         syslog(LOG_ERR,
                "l8keychain: wrap destination too small for class %d (%d < %zu)",
-               keyclass, *dest_len, blob_len);
+               keyclass, *dest_len, (size_t)kNativeTokenBytes);
         return l8_native_wrap(source, source_len, keyclass, keybag, out_buf,
                             dest_len, actual_class);
     }
@@ -479,13 +593,23 @@ static kern_return_t l8_aks_wrap_key(const void *source, int source_len,
     blob_mac(mk, blob, ct_off, blob + ct_off, blob_len - ct_off - kBlobMac,
              blob + blob_len - kBlobMac);
 
-    memcpy(out_buf, blob, blob_len);
+    uint8_t token[kNativeTokenBytes];
+    arc4random_buf(token, kNativeTokenPayload);
+    token_mac(token, keyclass, token + kNativeTokenPayload);
+    if (!sidecar_store(token, blob, blob_len)) {
+        syslog(LOG_ERR, "l8keychain: sidecar store failed for class %d",
+               keyclass);
+        free(blob);
+        return l8_native_wrap(source, source_len, keyclass, keybag, out_buf,
+                              dest_len, actual_class);
+    }
+    memcpy(out_buf, token, sizeof(token));
     free(blob);
-    *dest_len = (int)blob_len;
+    *dest_len = kNativeTokenBytes;
     if (actual_class != NULL)
         *actual_class = keyclass;
-    l8_diag("wrap", "software", keyclass, keybag, source_len,
-             (int)blob_len, 0);
+    l8_diag("wrap", "sidecar", keyclass, keybag, source_len,
+             kNativeTokenBytes, 0);
     return 0;
 }
 
@@ -499,26 +623,45 @@ static kern_return_t l8_aks_unwrap_key(const void *source, int source_len,
                               dest_len);
     }
 
+    const uint8_t *wrapped = source;
+    size_t wrapped_len = (size_t)source_len;
+    uint8_t *sidecar = NULL;
+    if (source_len == kNativeTokenBytes && token_valid(source, keyclass)) {
+        size_t sidecar_len = 0;
+        sidecar = sidecar_load(source, &sidecar_len);
+        if (sidecar == NULL) {
+            syslog(LOG_ERR,
+                   "l8keychain: sidecar missing for class %d token", keyclass);
+            l8_diag("unwrap", "sidecar-missing", keyclass, keybag,
+                     source_len, dest_len ? *dest_len : -1, kAKSStatusDrop);
+            return kAKSStatusDrop;
+        }
+        wrapped = sidecar;
+        wrapped_len = sidecar_len;
+    }
+
     const uint8_t *nonce;
     const uint8_t *ct;
     size_t ct_len;
     const uint8_t *mac;
-    if (!blob_parse(source, (size_t)source_len, keyclass, &nonce, &ct,
+    if (!blob_parse(wrapped, wrapped_len, keyclass, &nonce, &ct,
                     &ct_len, &mac)) {
         /* Not one of ours: an AKS blob from a previous life, a zero-filled
          * row, or garbage. The real unwrap owns it and fails it honestly. */
+        free(sidecar);
         return l8_native_unwrap(source, source_len, keyclass, keybag, out_buf,
-                              dest_len);
+                                 dest_len);
     }
 
     uint8_t mk[32];
     mac_key(mk);
     uint8_t want[32];
-    blob_mac(mk, source, kBlobHeader + kBlobNonce, ct, ct_len, want);
+    blob_mac(mk, wrapped, kBlobHeader + kBlobNonce, ct, ct_len, want);
     if (memcmp(want, mac, kBlobMac) != 0) {
         syslog(LOG_ERR, "l8keychain: HMAC check failed for class %d", keyclass);
         l8_diag("unwrap", "software", keyclass, keybag, source_len,
                  dest_len ? *dest_len : -1, kAKSStatusDrop);
+        free(sidecar);
         return kAKSStatusDrop;
     }
 
@@ -528,6 +671,7 @@ static kern_return_t l8_aks_unwrap_key(const void *source, int source_len,
                keyclass, *dest_len, ct_len);
         l8_diag("unwrap", "software", keyclass, keybag, source_len,
                  *dest_len, kAKSStatusDrop);
+        free(sidecar);
         return kAKSStatusDrop;
     }
 
@@ -535,15 +679,19 @@ static kern_return_t l8_aks_unwrap_key(const void *source, int source_len,
     if (!class_key(keyclass, key)) {
         l8_diag("unwrap", "software", keyclass, keybag, source_len,
                  dest_len ? *dest_len : -1, kAKSStatusDrop);
+        free(sidecar);
         return kAKSStatusDrop;
     }
     if (!soft_crypt(false, key, nonce, ct, ct_len, out_buf)) {
         l8_diag("unwrap", "software", keyclass, keybag, source_len,
                  dest_len ? *dest_len : -1, kAKSStatusDrop);
+        free(sidecar);
         return kAKSStatusDrop;
     }
     *dest_len = (int)ct_len;
-    l8_diag("unwrap", "software", keyclass, keybag, source_len, *dest_len, 0);
+    l8_diag("unwrap", sidecar ? "sidecar" : "software", keyclass, keybag,
+             source_len, *dest_len, 0);
+    free(sidecar);
     return 0;
 }
 
