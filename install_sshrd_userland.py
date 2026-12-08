@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "bded013c7eaa2ef8fadf160f9d8c874b235713261b3ba9cb386bfd9ade341612"
+BUNDLE_ARCHIVE_SHA256 = "18b72bd4a0a1850497f2b2d8ef8bd71290fce8fc78ce8469866b54da3e28fd45"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
