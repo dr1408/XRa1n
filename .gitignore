@@ -39,3 +39,10 @@
 /.pytest_cache/
 __pycache__/
 *.pyc
+
+# Activation restore: only the generic helper inputs are publishable.
+/activation/*
+!/activation/README.md
+!/activation/restore_activation_mnt2.py
+!/activation/disabled.plist
+!/activation/com.apple.purplebuddy.plist

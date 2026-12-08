@@ -18,15 +18,24 @@ Tethered jailbreak for **iPhone XR (iPhone11,8 / n841ap)** on **iOS 18.7.12
 - Camera, flashlight, and audio
 - Photos, Files, and wallpapers
 - App Store downloads
+- Keychain: Wi-Fi and app logins persist across reboots
 - Sileo, APT, and tweaks
 
 > Calls and SMS worked after restoring activation records from a
-> pre-jailbreak backup. Back up the device's activation records before
-> performing the erase-restore jailbreak.
+> pre-jailbreak backup. Before performing the erase-restore jailbreak, back up
+> the records from this device and follow
+> [`activation/README.md`](activation/README.md). The restore helper connects
+> to SSHRD over USB, detects the active Data/System UUID, writes the records to
+> the documented Data-volume locations, and verifies readback. Never use
+> records from another device or commit the device-specific files.
+
+> **First Setup:** remove the SIM before Setup Assistant after a fresh restore.
+> Cellular data may be unavailable during Setup and can cause it to hang.
+> Reinsert the SIM after reaching the Home Screen.
 
 ### Not working
 
-- iCloud login and apps login
+- iCloud login
 - App push notifications
 - Passcode and Face ID
 
@@ -69,7 +78,7 @@ at the following repository paths:
 | `kernelcache.patched-0x891-full-aks.im4p` | `6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb32609a8f3228352df51` |
 | `RestoreRamDisk.patched.im4p` | `73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029` |
 | `RestoreRamDisk.sshrd.im4p` | `5a5157f25fd18b37834749e5e3d087bfd2d196b4e95364e848eec8cdde421226` |
-| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `e2ea744c86ad5c7c8913a826a9e826a8c62b4a53c973bccd471f05f8d183b00f` |
+| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `cca902d63d27571ab713b926ec4d643402311c5eac880485f75f6c49d654d971` |
 
 Check the bundled host tools before using the device:
 
