@@ -231,8 +231,9 @@ jobs:
                        patched and ad-hoc signed with Liter8's original
                        identifier/entitlement-preserving ldid sequence.
           setup/Setup.records.json: guarded XR patch-site evidence.
-          keychain/l8keychain.dylib: XR-only securityd AppleKeyStore
-                                    software class-key interposer build.
+          runtime/l8keychain.dylib: XR-only securityd AppleKeyStore
+                                    software class-key interposer build from
+                                    the XR Runtime Fixes artifact.
 
           This is a build artifact, not a deployment script. The unmodified
           launchd service cache and its detached signature are not bundled.

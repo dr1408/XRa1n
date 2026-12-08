@@ -10,7 +10,7 @@ The `keychain/` directory owns the XR `l8keychain.dylib` source and build
 recipe. The XR Runtime Fixes workflow builds and verifies that dylib, then
 publishes it as a runtime artifact. The Build XR Userland workflow separately
 builds the matching weak-load `securityd` and the final installer bundle pairs
-the two artifacts under `userland/keychain/`. The master key is provisioned
+the two artifacts under `runtime/`. The master key is provisioned
 only on the device and is never included in GitHub artifacts.
 
 `build-userland.yml` now builds the matching release-only `pairing/lockdownd`

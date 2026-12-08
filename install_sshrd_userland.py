@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "18b72bd4a0a1850497f2b2d8ef8bd71290fce8fc78ce8469866b54da3e28fd45"
+BUNDLE_ARCHIVE_SHA256 = "362a85c184ad8dc5e30299c0a01eef607fc61f455ab9f557bd2d30883a34c9ef"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -121,7 +121,7 @@ ICON_HELPER_FILES = {
                    "/mnt2/jb/usr/bin/sbextissue", 0o755),
 }
 KEYCHAIN_FILE = (
-    BUNDLE / "userland/keychain/l8keychain.dylib",
+    BUNDLE / "runtime/l8keychain.dylib",
     "a2b9e092b9f195b13cf28cec2405a0a926e48c4886360ad6530451387e91fd9f",
     "/mnt1/usr/lib/l8keychain.dylib", 0o755,
 )
@@ -443,7 +443,7 @@ def offline_preflight() -> dict[str, bytes]:
     keychain = keychain_path.read_bytes()
     if digest(keychain) != keychain_expected:
         raise RuntimeError("l8keychain artifact hash mismatch")
-    if sums.get("keychain/l8keychain.dylib") != keychain_expected:
+    if sums.get("runtime/l8keychain.dylib") != keychain_expected:
         raise RuntimeError("l8keychain artifact manifest mismatch")
     patches["l8keychain.dylib"] = keychain
     extra_paths.append(str(keychain_path))
