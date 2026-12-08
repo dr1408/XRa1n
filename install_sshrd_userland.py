@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "362a85c184ad8dc5e30299c0a01eef607fc61f455ab9f557bd2d30883a34c9ef"
+BUNDLE_ARCHIVE_SHA256 = "cca902d63d27571ab713b926ec4d643402311c5eac880485f75f6c49d654d971"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -351,6 +351,7 @@ def offline_preflight() -> dict[str, bytes]:
         parts = line.split()
         if len(parts) == 2:
             sums[parts[1].removeprefix("./")] = parts[0]
+    bundle_sums = _bundle_manifest((BUNDLE / "SHA256SUMS").read_bytes())
     patches: dict[str, bytes] = {}
     for name, (_, pristine_hash) in TARGETS.items():
         pristine = BUNDLE / "stock" / name
@@ -443,7 +444,7 @@ def offline_preflight() -> dict[str, bytes]:
     keychain = keychain_path.read_bytes()
     if digest(keychain) != keychain_expected:
         raise RuntimeError("l8keychain artifact hash mismatch")
-    if sums.get("runtime/l8keychain.dylib") != keychain_expected:
+    if bundle_sums.get("runtime/l8keychain.dylib") != keychain_expected:
         raise RuntimeError("l8keychain artifact manifest mismatch")
     patches["l8keychain.dylib"] = keychain
     extra_paths.append(str(keychain_path))
@@ -472,7 +473,7 @@ def offline_preflight() -> dict[str, bytes]:
     for tool in (USBMUXD, IPROXY, SSHPASS):
         if not tool.is_file():
             raise RuntimeError(f"missing USB/SSH tool: {tool}")
-    print("[+] offline Procursus, pairing, guarded lhook/ElleKit, icon helpers, Wi-Fi shim, PhotoForce, XR tweaks, SSH, Setup, CommCenter, jbboot and Sileo artifacts verified",
+    print("[+] offline Procursus, pairing, guarded lhook/ElleKit, icon helpers, stock Wi-Fi, PhotoForce, XR tweaks, SSH, Setup, CommCenter, jbboot and Sileo artifacts verified",
           flush=True)
     return patches
 
