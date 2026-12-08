@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 EXPECTED = {
+    "securityd": "8033ff23ad607b52fc2d952c9019642f885f4b1f20d25d69d92b4b7511e5eacf",
     "coreauthd": "d479cb7f9de2531e85c5af0edd7d91ed9f4a29fea7e192565f7754f1440b22d7",
     "mobileactivationd": "17076de71a65e1096c74ee87ee6d4460748f2dfc7ffb9760ba4cf8439bfbb26e",
     "ctkd": "97c328e8a85248c0b3b0471a92aa0f13bebdc8a7730f1a43014dbeaf214e8657",

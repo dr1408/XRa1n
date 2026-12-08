@@ -80,12 +80,17 @@ the separate cleanup operation.
 
 The only replaced System paths are:
 
+- `/mnt1/usr/libexec/securityd` (weak-loads `/usr/lib/l8keychain.dylib`)
+- `/mnt1/usr/lib/l8keychain.dylib`
 - `/mnt1/System/Library/Frameworks/LocalAuthentication.framework/Support/coreauthd`
 - `/mnt1/System/Library/Frameworks/CryptoTokenKit.framework/ctkd`
 - `/mnt1/usr/libexec/mobileactivationd`
 - `/mnt1/Applications/Setup.app/Setup`
 
 The current installer also stages the reviewed pairing, launchd, Sileo and
-runtime fixes. It deliberately does **not** run `prep_bootstrap.sh`, register
+runtime fixes, and provisions the l8keychain marker/master/sidecar state. It
+deliberately does **not** run `prep_bootstrap.sh`, register
 booted-userland packages, enable lhook, or restart running daemons. Run the
-normal-boot finalizer separately after the tethered iOS boot.
+normal-boot finalizer separately after the tethered iOS boot. `securityd`
+loads its weak-linked keychain dylib on that fresh normal boot; do not restart
+it manually.

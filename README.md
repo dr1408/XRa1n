@@ -135,6 +135,10 @@ boot; do not run it from SSHRD. See the detailed
 [restore](BOOT_WORKFLOW.md), [SSHRD install](POST_SSHRD_INSTALL.md), and
 [normal boot](NORMAL_BOOT.md) guides for checks and stage-specific behavior.
 
+The SSHRD installer also installs the pinned XR `securityd` weak-load artifact,
+the matching `l8keychain.dylib`, and its guarded marker/master/sidecar state.
+`securityd` loads the dylib on the next normal boot; do not restart it manually.
+
 ### Optional: NewTerm root shell
 
 NewTerm's bundled login path cannot gain root on XR 22H390 because the Data

@@ -129,6 +129,18 @@ WIFI_FILES = {
         "28d72cfb28cbab846caf58fadb93868475801b28f5b6b9da21f2ebeddaea4321",
         "/mnt2/jb/usr/lib/wifi-keychain-shim.dylib", 0o755),
 }
+KEYCHAIN_FILE = (
+    BUNDLE / "userland/keychain/l8keychain.dylib",
+    "a2b9e092b9f195b13cf28cec2405a0a926e48c4886360ad6530451387e91fd9f",
+    "/mnt1/usr/lib/l8keychain.dylib", 0o755,
+)
+KEYCHAIN_ACCEPTED = {
+    KEYCHAIN_FILE[1],
+    "4fc7cbce5c5aad691fe7146eef1dda25606fa788ce28338c6f00b0811fec97b5",
+}
+KEYCHAIN_MARKER = "/mnt1/usr/lib/.xra1n-keychain"
+KEYCHAIN_MASTER = "/mnt2/Keychains/xra1n-keychain.master"
+KEYCHAIN_SIDECAR = "/mnt2/Keychains/xra1n-keychain-blobs"
 WIFID_PRISTINE_SHA256 = "e982be216989321f4f82d2fc0bf1bd69b69745cba5c92106fd7b8f70a29bd8b4"
 XR_RUNTIME_FILES = {
     "pfwatch": (BUNDLE / "runtime/pfwatch",
@@ -161,6 +173,8 @@ XR_RUNTIME_UPGRADABLE = {
     "pfruntimeprobe": {"0b3288b7a612a57b83235560acfea0e9ef9312357b349c11169397828e454948"},
 }
 TARGETS = {
+    "securityd": ("/mnt1/usr/libexec/securityd",
+                   "8033ff23ad607b52fc2d952c9019642f885f4b1f20d25d69d92b4b7511e5eacf"),
     "coreauthd": ("/mnt1/System/Library/Frameworks/LocalAuthentication.framework/Support/coreauthd",
                   "d479cb7f9de2531e85c5af0edd7d91ed9f4a29fea7e192565f7754f1440b22d7"),
     "ctkd": ("/mnt1/System/Library/Frameworks/CryptoTokenKit.framework/ctkd",
@@ -444,6 +458,14 @@ def offline_preflight() -> dict[str, bytes]:
             raise RuntimeError(f"Wi-Fi artifact manifest mismatch: {name}")
         patches[name] = data
         extra_paths.append(str(path))
+    keychain_path, keychain_expected, _, _ = KEYCHAIN_FILE
+    keychain = keychain_path.read_bytes()
+    if digest(keychain) != keychain_expected:
+        raise RuntimeError("l8keychain artifact hash mismatch")
+    if sums.get("keychain/l8keychain.dylib") != keychain_expected:
+        raise RuntimeError("l8keychain artifact manifest mismatch")
+    patches["l8keychain.dylib"] = keychain
+    extra_paths.append(str(keychain_path))
     for name, (path, expected, _, _) in XR_RUNTIME_FILES.items():
         data = path.read_bytes()
         if digest(data) != expected:
@@ -688,7 +710,7 @@ def install_daemons(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> N
         for name, (_, pristine_hash) in TARGETS.items():
             if digest(usb.read(f"{backup}/{name}")) != pristine_hash:
                 raise RuntimeError(f"already-patched {name} lacks a pristine on-device backup")
-        print("[+] three daemons already match a recognized final state; pristine backups verified", flush=True)
+        print("[+] daemon set already matches a recognized final state; pristine backups verified", flush=True)
         return
     if any(current[name] != pristine_hash for name, (_, pristine_hash) in TARGETS.items()):
         raise RuntimeError("daemon set is mixed or unknown; refusing to overwrite it")
@@ -745,6 +767,58 @@ chmod 755 {q(target)}
     usb.call(f"/bin/cat > {q(record_path)}", input_data=record.encode())
     if usb.read(record_path) != record.encode():
         raise RuntimeError("on-device daemon install record mismatch")
+
+
+def install_keychain(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> None:
+    """Install the patched securityd companion and provision its guarded state."""
+    target = KEYCHAIN_FILE[2]
+    payload = patches["l8keychain.dylib"]
+    backup = f"/mnt2/xra1n-backup/{ticket_id}/keychain"
+    stage = f"/mnt2/xra1n-stage/{ticket_id}/keychain"
+    usb.script(f"/bin/mkdir -p {q(backup)} {q(stage)} /mnt1/usr/lib /mnt2/Keychains")
+
+    exists = usb.script(f"test -f {q(target)} && echo YES || true").strip() == "YES"
+    if exists:
+        current = usb.read(target)
+        current_hash = digest(current)
+        if current_hash not in KEYCHAIN_ACCEPTED:
+            raise RuntimeError(f"refusing unknown l8keychain pre-image: {current_hash}")
+        if current_hash != KEYCHAIN_FILE[1]:
+            backup_path = f"{backup}/l8keychain.dylib.before"
+            if usb.script(f"test -f {q(backup_path)} && echo YES || true").strip() != "YES":
+                usb.call(f"/bin/cat > {q(backup_path)}", input_data=current)
+    staged = f"{stage}/l8keychain.dylib"
+    usb.call(f"/bin/cat > {q(staged)}", input_data=payload)
+    usb.script(f"/bin/chown 0:0 {q(staged)}; /bin/chmod 0755 {q(staged)}")
+    usb.script(f"/bin/cat {q(staged)} > {q(target)}; /usr/sbin/chown 0:0 {q(target)}; /bin/chmod 0755 {q(target)}")
+    if digest(usb.read(target)) != KEYCHAIN_FILE[1]:
+        raise RuntimeError("installed l8keychain readback mismatch")
+
+    uid = usb.script("sed -n 's/^_securityd:[^:]*:\\([0-9][0-9]*\\):.*/\\1/p' /mnt1/private/etc/passwd | head -n 1").strip()
+    if not uid.isdigit():
+        raise RuntimeError("could not determine _securityd uid")
+    state = usb.script(f'''set -eu
+M={q(KEYCHAIN_MASTER)}
+if [ -L "$M" ]; then echo SYMLINK; exit 0; fi
+if [ -f "$M" ]; then
+  set -- $(/bin/ls -ln "$M")
+  echo "$1 $3 $5"
+else
+  echo MISSING
+fi''').strip()
+    if state == "MISSING":
+        usb.script(f'''set -eu
+/bin/dd if=/dev/urandom of={q(KEYCHAIN_MASTER + '.xra1n-new')} bs=32 count=1 2>/dev/null
+/usr/sbin/chown {q(uid)}:0 {q(KEYCHAIN_MASTER + '.xra1n-new')}
+/bin/chmod 0600 {q(KEYCHAIN_MASTER + '.xra1n-new')}
+/bin/mv -f {q(KEYCHAIN_MASTER + '.xra1n-new')} {q(KEYCHAIN_MASTER)}''')
+    else:
+        parts = state.split()
+        if len(parts) != 3 or not parts[0].startswith("-rw-------") or parts[1] != uid or parts[2] != "32":
+            raise RuntimeError("existing keychain master has wrong type, mode, owner, or size")
+    usb.script(f"/bin/mkdir -p {q(KEYCHAIN_SIDECAR)}; /usr/sbin/chown {q(uid)}:0 {q(KEYCHAIN_SIDECAR)}; /bin/chmod 0700 {q(KEYCHAIN_SIDECAR)}")
+    usb.script(f"/bin/touch {q(KEYCHAIN_MARKER)}; /usr/sbin/chown 0:0 {q(KEYCHAIN_MARKER)}; /bin/chmod 0600 {q(KEYCHAIN_MARKER)}; /bin/sync")
+    print("[+] installed l8keychain, provisioned master/sidecar state, and enabled marker", flush=True)
 
 
 def install_commcenter(usb: USBSSH, ticket_id: str, patched: bytes) -> None:
@@ -1710,6 +1784,7 @@ def main() -> None:
         install_bootstrap(usb, ticket_id)
         install_rootless_runtime_compat(usb)
         install_daemons(usb, ticket_id, patches)
+        install_keychain(usb, ticket_id, patches)
         install_commcenter(usb, ticket_id, patches["CommCenter"])
         install_pairing_and_launchd_hook(usb, ticket_id, patches)
         install_guarded_tweak_stack(usb, ticket_id, patches)

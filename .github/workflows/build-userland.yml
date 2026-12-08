@@ -145,6 +145,28 @@ jobs:
           print('[+] launchd structure and code slots verified')
           PY
 
+      - name: Patch securityd weak dependency and repair stock code slots
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patch_securityd_weakload.py \
+            work/source/securityd work/output/daemons/securityd
+          python3 userland/liter8/resign_pagehashes.py \
+            work/output/daemons/securityd --apply
+          python3 verify_userland_signature.py work/output/daemons/securityd
+          otool -L work/output/daemons/securityd \
+            | grep -F '/usr/lib/l8keychain.dylib'
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          before = Path('work/source/securityd').read_bytes()
+          after = Path('work/output/daemons/securityd').read_bytes()
+          assert hashlib.sha256(before).hexdigest() == \
+              '8033ff23ad607b52fc2d952c9019642f885f4b1f20d25d69d92b4b7511e5eacf'
+          assert len(before) == len(after)
+          print('[+] securityd weak load, page hashes and size verified')
+          PY
+
       - name: Patch lockdownd with release pairing hook only
         shell: bash
         run: |
@@ -236,7 +258,10 @@ jobs:
           cat > work/output/README.txt <<'EOF'
           XRa1n / iPhone11,8 / iOS 18.7.12 (22H390) userland build
 
-          daemons/: three guarded patched, entitlement-preserving ad-hoc signed daemons.
+          daemons/: guarded patched, entitlement-preserving ad-hoc signed daemons.
+          daemons/securityd: XR securityd with the guarded weak
+                             /usr/lib/l8keychain.dylib dependency and repaired
+                             stock CodeDirectory page hashes.
           launchd: guarded weak /usr/lib/lhook dependency; stock CodeDirectory
                    code-slot hashes repaired without replacing special slots.
           pairing/lockdownd: guarded weak /usr/lib/xra1n-pair.dylib dependency;
