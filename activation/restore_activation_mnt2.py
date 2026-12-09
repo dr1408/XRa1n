@@ -1,9 +1,11 @@
 from pathlib import Path
+import sys
 import hashlib
-import install_sshrd_userland as m
 
 ROOT = Path('/Project-Cascadia/XRa1n')
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import install_sshrd_userland as m
 
 # Users must back up their own device records and place the copies beside this
 # script.  Do not ship or infer device-specific activation material.
@@ -67,7 +69,7 @@ try:
         'activation_record.plist': f'{base}/Library/activation_records/activation_record.plist',
         'mobileactivationd_data_ark.plist': f'{base}/Library/internal/data_ark.plist',
         'IC-Info.sisv': '/mnt2/mobile/Library/FairPlay/iTunes_Control/iTunes/IC-Info.sisv',
-        'commcenter.plist': '/mnt2/wireless/Library/Preferences/com.apple.commcenter.device_specific_nobackup.plist',
+        'com.apple.commcenter.device_specific_nobackup.plist': '/mnt2/wireless/Library/Preferences/com.apple.commcenter.device_specific_nobackup.plist',
         'disabled.plist': '/mnt2/db/com.apple.xpc.launchd/disabled.plist',
         'com.apple.purplebuddy.plist': '/mnt2/mobile/Library/Preferences/com.apple.purplebuddy.plist',
     }
@@ -75,7 +77,7 @@ try:
         'activation_record.plist': 'mobile:nobody',
         'mobileactivationd_data_ark.plist': 'mobile:nobody',
         'IC-Info.sisv': 'mobile:mobile',
-        'commcenter.plist': '_wireless:_wireless',
+        'com.apple.commcenter.device_specific_nobackup.plist': '_wireless:_wireless',
         'disabled.plist': 'root:wheel',
         'com.apple.purplebuddy.plist': 'root:wheel',
     }
@@ -83,7 +85,7 @@ try:
         'activation_record.plist': '0666',
         'mobileactivationd_data_ark.plist': '0666',
         'IC-Info.sisv': '0664',
-        'commcenter.plist': '0600',
+        'com.apple.commcenter.device_specific_nobackup.plist': '0600',
         'disabled.plist': '0644',
         'com.apple.purplebuddy.plist': '0600',
     }
