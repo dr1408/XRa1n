@@ -130,6 +130,7 @@ KEYCHAIN_ACCEPTED = {
     "4fc7cbce5c5aad691fe7146eef1dda25606fa788ce28338c6f00b0811fec97b5",
 }
 KEYCHAIN_MARKER = "/mnt1/usr/lib/.xra1n-keychain"
+KEYCHAIN_MARKER_DATA = "/mnt2/root/Library/.xra1n-keychain"
 KEYCHAIN_MASTER = "/mnt2/Keychains/xra1n-keychain.master"
 KEYCHAIN_SIDECAR = "/mnt2/Keychains/xra1n-keychain-blobs"
 XR_RUNTIME_FILES = {
@@ -757,7 +758,7 @@ def install_keychain(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> 
     payload = patches["l8keychain.dylib"]
     backup = f"/mnt2/xra1n-backup/{ticket_id}/keychain"
     stage = f"/mnt2/xra1n-stage/{ticket_id}/keychain"
-    usb.script(f"/bin/mkdir -p {q(backup)} {q(stage)} /mnt1/usr/lib /mnt2/Keychains")
+    usb.script(f"/bin/mkdir -p {q(backup)} {q(stage)} /mnt1/usr/lib /mnt2/Keychains /mnt2/root/Library")
 
     exists = usb.script(f"test -f {q(target)} && echo YES || true").strip() == "YES"
     if exists:
@@ -799,8 +800,15 @@ fi''').strip()
         if len(parts) != 3 or not parts[0].startswith("-rw-------") or parts[1] != uid or parts[2] != "32":
             raise RuntimeError("existing keychain master has wrong type, mode, owner, or size")
     usb.script(f"/bin/mkdir -p {q(KEYCHAIN_SIDECAR)}; /usr/sbin/chown {q(uid)}:0 {q(KEYCHAIN_SIDECAR)}; /bin/chmod 0700 {q(KEYCHAIN_SIDECAR)}")
-    usb.script(f"/bin/touch {q(KEYCHAIN_MARKER)}; /usr/sbin/chown 0:0 {q(KEYCHAIN_MARKER)}; /bin/chmod 0600 {q(KEYCHAIN_MARKER)}; /bin/sync")
-    print("[+] installed l8keychain, provisioned master/sidecar state, and enabled marker", flush=True)
+    markers = (KEYCHAIN_MARKER, KEYCHAIN_MARKER_DATA)
+    for marker in markers:
+        # SSHRD does not provide /bin/touch.  Use the POSIX shell builtin so
+        # marker creation works in the minimal ramdisk as well as normal iOS.
+        usb.script(f"set -eu; : > {q(marker)}; /usr/sbin/chown 0:0 {q(marker)}; /bin/chmod 0600 {q(marker)}")
+        if usb.script(f"test -f {q(marker)} && echo PRESENT || true").strip() != "PRESENT":
+            raise RuntimeError(f"keychain marker readback missing: {marker}")
+    usb.script("/bin/sync")
+    print("[+] installed l8keychain, provisioned master/sidecar state, and enabled both markers", flush=True)
 
 
 def install_commcenter(usb: USBSSH, ticket_id: str, patched: bytes) -> None:
