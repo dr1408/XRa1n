@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "cca902d63d27571ab713b926ec4d643402311c5eac880485f75f6c49d654d971"
+BUNDLE_ARCHIVE_SHA256 = "f1c7ad541d0a18a5567a1726c120363faab89beaef89e4eaf0acced2b0edf26a"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -98,7 +98,7 @@ PAIR_FILES = {
     "pair-lockdownd": (ARTIFACTS / "pairing/lockdownd", "747124d325ddac9d81b5722603b5cb361e57582dfc08cb1f9631efb3f1ee4c2d"),
     "pair-coreauthd": (PAIR_ROOT / "coreauthd.xra1n", "02de51020a8a9d0509983088226cfc59bc4db04c73479a7eb14fbc8ed1f5ca1e"),
     "xra1n-pair.dylib": (PAIR_ROOT / "xra1n-pair.dylib", "8f05b10601a2416c78fbf0f95d2a3b3e34c691cc3ee6647ed1a909041791bf1b"),
-    "xra1n-coreauth.dylib": (PAIR_ROOT / "xra1n-coreauth.dylib", "9699c1e76949e29e3c0db5928685201b46b0c1064a416951031ca892f6f74e63"),
+    "xra1n-coreauth.dylib": (PAIR_ROOT / "xra1n-coreauth.dylib", "06fb9279db04e8da9f9bc739ac52a85bcf4e211d9d794b955ef5ede3c77733fc"),
 }
 LAUNCHD_HOOK_FILES = {
     "launchd": (BUNDLE / "launchd/launchd", "641583bb8eb5f274bc31a502552bcb3b46990ffaeb0892c053f25ec583450807"),
@@ -146,12 +146,30 @@ XR_RUNTIME_FILES = {
     "l8persona.plist": (BUNDLE / "runtime/l8persona.plist",
                         "4250dc6ed4935a8a7105e7d1f35adf75008a288f5898e1528ec1225101684173",
                         "/mnt2/jb/usr/lib/TweakInject/l8persona.plist", 0o644),
-    "l8localauth.dylib": (BUNDLE / "runtime/l8localauth.dylib",
-                          "a208623578cce5c12041200a736949c7bc1dfcf782209835515993157d658113",
-                          "/mnt2/jb/usr/lib/TweakInject/l8localauth.dylib", 0o755),
-    "l8localauth.plist": (BUNDLE / "runtime/l8localauth.plist",
-                          "d77ac9bd85af38d8e01174496dec7ee9fc97f61fe57eb7b387f5ca13d7fb0d0e",
-                          "/mnt2/jb/usr/lib/TweakInject/l8localauth.plist", 0o644),
+    "l8localauth-vpn.dylib": (BUNDLE / "runtime/l8localauth-vpn.dylib",
+                              "74f1acc4bb1ab9bd3f893be51ee80873790bcd762b64b9456952e4998928f2ba",
+                              "/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.dylib", 0o755),
+    "l8localauth-vpn.plist": (BUNDLE / "runtime/l8localauth-vpn.plist",
+                              "d77ac9bd85af38d8e01174496dec7ee9fc97f61fe57eb7b387f5ca13d7fb0d0e",
+                              "/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.plist", 0o644),
+    "l8localauth-passcode.dylib": (BUNDLE / "runtime/l8localauth-passcode.dylib",
+                                    "a5ab96af094cfd988a976fd83241515bb93d84f26ad5519af313e6509bb4e6a1",
+                                    "/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.dylib", 0o755),
+    "l8localauth-passcode.plist": (BUNDLE / "runtime/l8localauth-passcode.plist",
+                                    "a750785604741b2d59fd2708bd79b92674778bd937cdb2f64cf3884628d9ef2a",
+                                    "/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.plist", 0o644),
+    "l8springboard.dylib": (BUNDLE / "runtime/l8springboard.dylib",
+                             "a732d46075a5fd5dcda1dcc24c1b4a8a8ed150f203f585023b0fd7a214c9f51c",
+                             "/mnt2/jb/usr/lib/TweakInject/l8springboard.dylib", 0o755),
+    "l8springboard.plist": (BUNDLE / "runtime/l8springboard.plist",
+                             "af0dbd6f2a490588ed33c2d492a615940f60b5ea6da066f7e99ba2661f640445",
+                             "/mnt2/jb/usr/lib/TweakInject/l8springboard.plist", 0o644),
+    "xra1n-passcode-auth.dylib": (BUNDLE / "runtime/xra1n-passcode-auth.dylib",
+                                   "d383645f2b7a93b6734afed456e788c40fa01cd4a51853e61fb9830cc6580a79",
+                                   "/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.dylib", 0o755),
+    "xra1n-passcode-auth.plist": (BUNDLE / "runtime/xra1n-passcode-auth.plist",
+                                   "0c90c215cd2ad22200332b303fabe08e1533fcebfd294c4b2453c6dcf9d30441",
+                                   "/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.plist", 0o644),
     "l8files.dylib": (BUNDLE / "runtime/l8files.dylib",
                        "75c4802616af54163290a931675c57e60864bf46a187a82d286fcd46705decc8",
                        "/mnt2/jb/usr/lib/TweakInject/l8files.dylib", 0o755),
@@ -457,12 +475,15 @@ def offline_preflight() -> dict[str, bytes]:
         if not name.endswith(".plist"):
             extra_paths.append(str(path))
     expected_filters = {
-        "l8persona.plist": ["installd", "installcoordinationd"],
-        "l8localauth.plist": ["nehelper"],
-        "l8files.plist": ["fileproviderd", "LocalStorageFileProvider"],
+        "l8persona.plist": {"Executables": ["installd", "installcoordinationd"]},
+        "l8localauth-vpn.plist": {"Executables": ["nehelper"]},
+        "l8localauth-passcode.plist": {"Bundles": ["com.apple.Foundation"]},
+        "l8springboard.plist": {"Executables": ["SpringBoard"]},
+        "xra1n-passcode-auth.plist": {"Executables": ["Preferences"]},
+        "l8files.plist": {"Executables": ["fileproviderd", "LocalStorageFileProvider"]},
     }
-    for name, executables in expected_filters.items():
-        if plistlib.loads(patches[name]) != {"Filter": {"Executables": executables}}:
+    for name, filter_body in expected_filters.items():
+        if plistlib.loads(patches[name]) != {"Filter": filter_body}:
             raise RuntimeError(f"XR tweak filter mismatch: {name}")
     subprocess.run([sys.executable, str(ROOT / "verify_userland_signature.py"),
                     *(str(ARTIFACTS / "daemons" / name) for name in TARGETS),
@@ -1190,6 +1211,8 @@ def install_pairing_and_launchd_hook(usb: USBSSH, ticket_id: str,
                        PAIR_FILES["pair-lockdownd"][1]},
         "pair-coreauthd": {TARGETS["coreauthd"][1], "879ddb3eb9bfe03c558ce584bb0507572926de2fe517b3bfeb38a8f2ef0ab862",
                        PAIR_FILES["pair-coreauthd"][1]},
+        "xra1n-coreauth.dylib": {PAIR_FILES["xra1n-coreauth.dylib"][1],
+                                  "9699c1e76949e29e3c0db5928685201b46b0c1064a416951031ca892f6f74e63"},
         "launchd": {"e2323c09df447b6d57bc3d9132be82f7186af167a656921212ca9880e29dea06",
                      LAUNCHD_HOOK_FILES["launchd"][1]},
         # Recognized hook-experiment builds may already be installed on Data's
@@ -1360,9 +1383,10 @@ def install_icon_helpers(usb: USBSSH, ticket_id: str,
 
 def install_xr_runtime_fixes(usb: USBSSH, ticket_id: str,
                              patches: dict[str, bytes]) -> None:
-    """Install PhotoForce helpers and three narrowly filtered tweaks.
+    """Install PhotoForce helpers and the split, narrowly filtered XR tweaks.
 
-    Provision the confirmed persona, LocalAuthentication and Files markers.
+    Provision only the LocalAuthentication, passcode, persona, and Files control
+    markers. Passcode master/state files are runtime-owned and untouched.
     The guarded loader keeps injection disabled; lhook enablement and daemon
     restarts remain manual after normal boot.
     """
@@ -1391,6 +1415,7 @@ def install_xr_runtime_fixes(usb: USBSSH, ticket_id: str,
         _write_xr_runtime_fixes(usb, ticket_id, patches, current)
     ensure_persona_marker(usb)
     ensure_localauth_marker(usb)
+    ensure_passcode_marker(usb)
     ensure_files_marker(usb)
 
 
@@ -1457,8 +1482,13 @@ def ensure_persona_marker(usb: USBSSH) -> None:
 
 
 def ensure_localauth_marker(usb: USBSSH) -> None:
-    """Arm the tested nehelper-only VPN approval fallback on fresh installs."""
-    ensure_runtime_marker(usb, "/mnt2/jb/.liter8-localauth", "VPN LocalAuthentication")
+    """Arm the shared LocalAuthentication control marker on fresh installs."""
+    ensure_runtime_marker(usb, "/mnt2/jb/.liter8-localauth", "LocalAuthentication runtime")
+
+
+def ensure_passcode_marker(usb: USBSSH) -> None:
+    """Arm the Preferences-only software passcode fallback on fresh installs."""
+    ensure_runtime_marker(usb, "/mnt2/jb/.xra1n-passcode-fallback", "Preferences passcode fallback")
 
 
 def ensure_files_marker(usb: USBSSH) -> None:

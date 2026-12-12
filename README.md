@@ -19,6 +19,8 @@ Tethered jailbreak for **iPhone XR (iPhone11,8 / n841ap)** on **iOS 18.7.12
 - Photos, Files, and wallpapers
 - App Store downloads
 - Keychain: Wi-Fi and app logins persist across reboots
+- Passcode: setup, change, removal, and lock-screen verification
+- iCloud login (partial): Photos and Contacts sync
 - Sileo, APT, and tweaks
 
 > Calls and SMS worked after restoring activation records from a
@@ -35,12 +37,12 @@ Tethered jailbreak for **iPhone XR (iPhone11,8 / n841ap)** on **iOS 18.7.12
 
 ### Not working
 
-- iCloud login
 - App push notifications
-- Passcode and Face ID
+- Face ID
+- iCloud Find My device and FaceTime services
 
-These issues are related to the AKS/SEP boot state. Contributions toward
-diagnosing or fixing them are welcome.
+The iCloud account can log in and sync Photos and Contacts; Find My device
+and FaceTime are not functional on this SEP-less boot.
 
 ## Host and files
 
@@ -78,7 +80,7 @@ at the following repository paths:
 | `kernelcache.patched-0x891-full-aks.im4p` | `6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb32609a8f3228352df51` |
 | `RestoreRamDisk.patched.im4p` | `73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029` |
 | `RestoreRamDisk.sshrd.im4p` | `5a5157f25fd18b37834749e5e3d087bfd2d196b4e95364e848eec8cdde421226` |
-| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `cca902d63d27571ab713b926ec4d643402311c5eac880485f75f6c49d654d971` |
+| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `f1c7ad541d0a18a5567a1726c120363faab89beaef89e4eaf0acced2b0edf26` |
 
 Check the bundled host tools before using the device:
 
@@ -131,15 +133,17 @@ as root **on the iPhone** after finalization:
 
 ```sh
 /var/jb/usr/bin/lhookctl enable
-for name in installd installcoordinationd nehelper fileproviderd; do
+for name in installd installcoordinationd nehelper fileproviderd coreauthd; do
     killall -9 "$name" 2>/dev/null || true
 done
+killall -9 SpringBoard 2>/dev/null || true
 ```
 
 `installd` and `installcoordinationd` reload the App Store persona hook;
 `nehelper` reloads the VPN approval hook; `fileproviderd` reloads the Files
-hook. Launchd respawns them. Respring separately when you want SpringBoard
-tweaks to load. This step is manual and must be repeated after a new normal
+hook; `coreauthd` reloads the coreauth ratchet guard. Launchd respawns them.
+Restarting `SpringBoard` loads the lock-screen passcode UI hook. This step is
+manual and must be repeated after a new normal
 boot; do not run it from SSHRD. See the detailed
 [restore](BOOT_WORKFLOW.md), [SSHRD install](POST_SSHRD_INSTALL.md), and
 [normal boot](NORMAL_BOOT.md) guides for checks and stage-specific behavior.

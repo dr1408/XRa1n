@@ -2,9 +2,11 @@
 
 Native iOS hook payloads and runtime-repair tools used by XRa1n.
 
-The pairing payloads are `xra1n-pair.dylib` and `xra1n-coreauth.dylib`.
-Both artifacts contain arm64 and arm64e slices and are ad-hoc signed without
-entitlements.
+The pairing payload is `xra1n-pair.dylib`. `xra1n-coreauth.dylib` is the
+`coreauthd` SEP-ratchet guard used by the passcode path: it pads only malformed
+short ratchet-state inputs and leaves valid inputs unchanged. Both artifacts
+contain arm64 and arm64e slices and are ad-hoc signed without entitlements.
+`xra1n-coreauth.dylib` is installed to `/usr/lib` only during SSHRD/System-RW.
 
 The `keychain/` directory owns the XR `l8keychain.dylib` source and build
 recipe. The XR Runtime Fixes workflow builds and verifies that dylib, then
@@ -59,9 +61,11 @@ iPhone11,8 / 22H390:
 The runtime artifact places these filtered tweak pairs under
 `/var/jb/usr/lib/TweakInject/`. It verifies hashes, filters, signatures,
 ownership, modes and readback for the runtime payloads. It provisions secure
-persona, LocalAuthentication and Files markers. It does not enable lhook or
-restart `installd`, `installcoordinationd` or `nehelper`; those remain explicit
-normal-boot actions.
+persona, LocalAuthentication, passcode, and Files markers. It does not enable
+lhook or restart `installd`, `installcoordinationd`, `nehelper`, `fileproviderd`,
+`coreauthd`, `Preferences`, or `SpringBoard`; those remain explicit normal-boot
+actions. Passcode master/state files remain runtime-owned and are never included
+in the bundle.
 
 All are built with an iOS 18 deployment target. The tweaks and PhotoForce
 executables carry no entitlements. On XR 22H390 the entitlement-bearing PhotoForce
@@ -72,8 +76,8 @@ builds were rejected before `main`; the entitlement-free probe reached
 ## XR VPN-profile confirmation: hardware result (2026-10-24)
 
 On iPhone11,8 / iOS 18.7.12 (22H390), the `XR Runtime Fixes` workflow run
-`40088992759` built the entitlement-free, arm64/arm64e `l8localauth.dylib`
-(SHA-256 `a208623578cce5c12041200a736949c7bc1dfcf782209835515993157d658113`)
+`40088992759` built the entitlement-free, arm64/arm64e `l8localauth-vpn.dylib`
+(SHA-256 `74f1acc4bb1ab9bd3f893be51ee80873790bcd762b64b9456952e4998928f2ba`)
 and its `nehelper`-only filter plist. They were installed to
 `/var/jb/usr/lib/TweakInject/` via SSHRD; the root-owned, mode-0600
 `/var/jb/.liter8-localauth` marker was enabled. Both installed files matched
@@ -83,7 +87,7 @@ The first VPN approval attempt still failed in the already-running `nehelper`
 PID 125: `canEvaluatePolicy:2` returned LocalAuthentication `-1000` with ACM
 `-3` at 11:25:02. With lhook enabled for that boot, restarting `nehelper`
 created PID 607. During the next approval attempt, the device log recorded
-`l8localauth: SEP-less ACM -3 -> passcode-not-set (pid 607)` at 11:29:18,
+`l8localauth-vpn: SEP-less ACM -3 -> passcode-not-set (pid 607)` at 11:29:18,
 followed by NetworkExtension reporting that the VPN configuration was saved.
 The operator confirmed the profile-add flow worked. Local evidence is in
 `logs/syslog/live-20261024-112434.log` and
@@ -93,6 +97,21 @@ This validates VPN **profile creation** with the newly spawned, injected
 `nehelper`; it does not establish VPN tunnel connectivity or prove behavior
 after a later reboot. Because lhook is session-enabled, an existing `nehelper`
 must be restarted after enabling injection before this tweak can affect it.
+
+## XR passcode and pairing result (2026-12-12)
+
+The split runtime was installed through SSHRD and verified on iPhone11,8 /
+22H390. Passcode setup, change, removal, and lock-screen verification worked
+after enabling lhook and restarting the relevant processes. The Preferences
+and SpringBoard payloads are process-filtered; passcode master/state files are
+created and maintained at runtime and are not packaged.
+
+The updated `xra1n-coreauth.dylib` has SHA-256
+`06fb9279db04e8da9f9bc739ac52a85bcf4e211d9d794b955ef5ede3c77733fc`.
+It retains the original `ratchetStateFromState:` guard and adds guards for
+`watchdogPackFromState:` and `gracePeriodStateFromState:`. `xra1n-pair.dylib`
+and `coreauthd.xra1n` were unchanged. USB pairing was validated successfully
+after installation.
 
 ## XR PhotoForce boot-time confirmation (2026-10-24)
 

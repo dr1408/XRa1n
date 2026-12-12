@@ -61,13 +61,23 @@ executable is backed up to the same Data directory as `Setup`; the signed
 copy is staged on Data, written through the existing System inode, and read
 back. A Setup write/readback failure restores that pristine backup.
 
-The installer also verifies the filtered runtime payloads and creates
-root-owned, mode-0600 markers for `l8persona` (`/mnt2/jb/.liter8-persona`),
-`l8localauth` (`/mnt2/jb/.liter8-localauth`) and the Files fix. This does
-**not** enable lhook in SSHRD or normal iOS or restart any daemon. After
-manually enabling lhook on normal boot, restart `installd` and
-`installcoordinationd` before testing App Store installs, and `nehelper`
-before testing VPN-profile approval.
+The installer verifies the split runtime payloads and creates root-owned,
+mode-0600 control markers for `l8persona` (`/mnt2/jb/.liter8-persona`),
+LocalAuthentication (`/mnt2/jb/.liter8-localauth`), the Preferences
+passcode fallback (`/mnt2/jb/.xra1n-passcode-fallback`) and the Files fix.
+It does **not** create or delete the passcode master, credential envelope, or
+passcode state files. It does not enable lhook or restart any daemon.
+
+The split payloads are installed under `/mnt2/jb/usr/lib/TweakInject/`:
+
+- `l8localauth-vpn.dylib/.plist` — `nehelper` only
+- `l8localauth-passcode.dylib/.plist` — `com.apple.Foundation` only
+- `l8springboard.dylib/.plist` — `SpringBoard` only
+- `xra1n-passcode-auth.dylib/.plist` — `Preferences` only
+
+After enabling lhook on normal boot, restart `installd`,
+`installcoordinationd`, `nehelper`, `fileproviderd`, `coreauthd`, and
+`SpringBoard` before testing the corresponding paths.
 
 The installer also installs the pinned icon-service helper at
 `/mnt1/usr/lib/systemhook.dylib` and its manual token refresher at
@@ -82,6 +92,7 @@ The only replaced System paths are:
 
 - `/mnt1/usr/libexec/securityd` (weak-loads `/usr/lib/l8keychain.dylib`)
 - `/mnt1/usr/lib/l8keychain.dylib`
+- `/mnt1/usr/lib/xra1n-coreauth.dylib` (SSHRD-only coreauth ratchet guard)
 - `/mnt1/System/Library/Frameworks/LocalAuthentication.framework/Support/coreauthd`
 - `/mnt1/System/Library/Frameworks/CryptoTokenKit.framework/ctkd`
 - `/mnt1/usr/libexec/mobileactivationd`
