@@ -28,7 +28,7 @@ iPhone11,8 / 22H390:
   `MIAppIdentity` fallback loaded only into `installd` and
   `installcoordinationd`. The SSHRD installer now provisions the root-owned,
   mode-0600 `/var/jb/.liter8-persona` marker after verifying the payload.
-- `l8localauth.dylib` plus its filter plist: a marker-gated
+- `l8localauth-vpn.dylib` plus its filter plist: a marker-gated
   LocalAuthentication error translator loaded **only into `nehelper`**. It
   maps the observed SEP-less ACM `-3` / LA `-1000` failure to
   `LAErrorPasscodeNotSet` for VPN-profile confirmation. Both the plist and
@@ -36,6 +36,11 @@ iPhone11,8 / 22H390:
   Activation requires a root-owned, non-group-writable regular file at
   `/var/jb/.liter8-localauth`. The SSHRD installer now installs the signed
   dylib and filter plist and provisions that marker at mode 0600.
+- `l8localauth-passcode.dylib` plus its filter plist: the separate
+  Foundation-scoped passcode/ACM implementation. It is not loaded into
+  `nehelper`; its supporting `l8springboard.dylib` is restricted to
+  `SpringBoard`, and `xra1n-passcode-auth.dylib` is restricted to
+  `Preferences`.
 - `l8files.dylib` plus its filter plist: XR-scoped LocalStorage persona
   compatibility, injected only into `fileproviderd` and
   `LocalStorageFileProvider`. The tested arm64/arm64e build and plist are pinned
@@ -51,7 +56,7 @@ iPhone11,8 / 22H390:
   entitlement-free builds at their System paths, replacing only the known
   earlier entitlement-bearing builds.
 
-The installer places all three filtered tweak pairs under
+The runtime artifact places these filtered tweak pairs under
 `/var/jb/usr/lib/TweakInject/`. It verifies hashes, filters, signatures,
 ownership, modes and readback for the runtime payloads. It provisions secure
 persona, LocalAuthentication and Files markers. It does not enable lhook or

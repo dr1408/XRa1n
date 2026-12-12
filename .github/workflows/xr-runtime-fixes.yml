@@ -90,14 +90,27 @@ jobs:
           CLANG="$(xcrun --sdk iphoneos --find clang)"
           OUT=work/xr-runtime-fixes
 
-          # Exercise the exact ACM-error matcher on the macOS runner before
-          # producing the device payload. This does not install a hook.
+          PASSCODE_SOURCES="xr-runtime-fixes/l8localauth-passcode.m \
+            xr-runtime-fixes/l8_acm.m xr-runtime-fixes/l8_acmpool.m \
+            xr-runtime-fixes/l8_acmdaemon.m xr-runtime-fixes/l8_passcodematch.m \
+            xr-runtime-fixes/l8_acm_core.c"
+
+          SPRINGBOARD_SOURCES="xr-runtime-fixes/l8springboard.m \
+            xr-runtime-fixes/l8_passcode_verify.m xr-runtime-fixes/l8_acm.m \
+            xr-runtime-fixes/l8_acm_core.c"
+
+          # Exercise the complete ACM/state/ratchet implementation on the
+          # macOS runner before producing the device payload. This does not
+          # install a hook and uses a temporary marker owned by this runner.
           xcrun clang -DLITER8_LOCALAUTH_TEST \
-            -DLITER8_LOCALAUTH_TRANSLATION_ONLY -framework Foundation \
-            -framework LocalAuthentication xr-runtime-fixes/l8localauth.m \
-            -o "$OUT/l8localauth-test"
-          "$OUT/l8localauth-test"
-          rm "$OUT/l8localauth-test"
+            -DLITER8_LOCALAUTH_MARKER="\"/tmp/l8la-sandbox/marker\"" \
+            -DLITER8_LOCALAUTH_MARKER_UID="$(id -u)" \
+            -framework Foundation -framework CoreFoundation -framework LocalAuthentication \
+            $PASSCODE_SOURCES \
+            -o "$OUT/l8localauth-passcode-test"
+          mkdir -p /tmp/l8la-sandbox
+          "$OUT/l8localauth-passcode-test"
+          rm -f "$OUT/l8localauth-passcode-test"
 
           # ElleKit/TweakLoader persona payload. It resolves private classes at
           # runtime and intentionally links only Foundation.
@@ -109,14 +122,38 @@ jobs:
               -Wl,-install_name,/var/jb/usr/lib/TweakInject/l8persona.dylib \
               -framework Foundation xr-runtime-fixes/l8persona.m \
               -o "$OUT/l8persona.${arch}.dylib"
-            # Only nehelper receives the LocalAuthentication fallback. The
-            # plist filter and the constructor both enforce that scope.
+            # VPN-only LocalAuthentication fallback. This is the nehelper
+            # route and must not contain the passcode implementation.
+            "$CLANG" -target "$TARGET" -isysroot "$SDK" -Oz \
+              -fblocks -fvisibility=hidden -fno-common -Wall -Wextra \
+              -dynamiclib -Wl,-not_for_dyld_shared_cache \
+              -Wl,-install_name,/var/jb/usr/lib/TweakInject/l8localauth-vpn.dylib \
+              -framework Foundation xr-runtime-fixes/l8localauth-vpn.m \
+              -o "$OUT/l8localauth-vpn.${arch}.dylib"
+            # Full Liter8-compatible passcode flow, isolated from nehelper.
+            "$CLANG" -target "$TARGET" -isysroot "$SDK" -Oz \
+              -fblocks -fvisibility=hidden -fno-common -Wall -Wextra \
+              -dynamiclib -Wl,-not_for_dyld_shared_cache \
+              -Wl,-install_name,/var/jb/usr/lib/TweakInject/l8localauth-passcode.dylib \
+              -framework Foundation -framework CoreFoundation $PASSCODE_SOURCES \
+              -o "$OUT/l8localauth-passcode.${arch}.dylib"
+            # SpringBoard-only lock-screen bridge. Do not link l8_acmdaemon.m:
+            # its ContextPluginACM/XPC hooks are daemon-only and must not be
+            # loaded into SpringBoard.
             "$CLANG" -target "$TARGET" -isysroot "$SDK" -Os \
               -fblocks -fvisibility=hidden -fno-common -Wall -Wextra \
               -dynamiclib -Wl,-not_for_dyld_shared_cache \
-              -Wl,-install_name,/var/jb/usr/lib/TweakInject/l8localauth.dylib \
-              -framework Foundation xr-runtime-fixes/l8localauth.m \
-              -o "$OUT/l8localauth.${arch}.dylib"
+              -Wl,-install_name,/var/jb/usr/lib/TweakInject/l8springboard.dylib \
+              -framework Foundation -framework CoreFoundation \
+              $SPRINGBOARD_SOURCES \
+              -o "$OUT/l8springboard.${arch}.dylib"
+            # Preferences-only XR ratchet fallback restored from 34dd5d0.
+            "$CLANG" -target "$TARGET" -isysroot "$SDK" -Os \
+              -fblocks -fvisibility=hidden -fno-common -Wall -Wextra -Werror \
+              -dynamiclib -Wl,-not_for_dyld_shared_cache \
+              -Wl,-install_name,/var/jb/usr/lib/TweakInject/xra1n-passcode-auth.dylib \
+              -framework Foundation xr-runtime-fixes/xra1n_passcode_auth.m \
+              -o "$OUT/xra1n-passcode-auth.${arch}.dylib"
             # XR-only, marker-gated Files LocalStorage compatibility.
             "$CLANG" -target "$TARGET" -isysroot "$SDK" -Os \
               -fblocks -fobjc-arc -fvisibility=hidden -fno-common -Wall -Wextra -Werror \
@@ -137,7 +174,7 @@ jobs:
               -o "$OUT/pfwatch.${arch}"
           done
 
-          for name in l8persona l8localauth l8files; do
+          for name in l8persona l8localauth-vpn l8localauth-passcode l8springboard l8files xra1n-passcode-auth; do
             lipo -create "$OUT/${name}.arm64.dylib" "$OUT/${name}.arm64e.dylib" \
               -output "$OUT/${name}.dylib"
             codesign --force --sign - --timestamp=none "$OUT/${name}.dylib"
@@ -203,8 +240,17 @@ jobs:
             | grep -F 'policy 1028 measured LA failure'
           strings -a work/xr-runtime-fixes/xra1n-coreauth.dylib \
             | grep -F 'ratchetStateFromState:'
+          strings -a work/xr-runtime-fixes/xra1n-coreauth.dylib \
+            | grep -F 'watchdogPackFromState:'
+          strings -a work/xr-runtime-fixes/xra1n-coreauth.dylib \
+            | grep -F 'gracePeriodStateFromState:'
+          strings -a work/xr-runtime-fixes/xra1n-passcode-auth.dylib \
+            | grep -F 'Preferences'
           for DYLIB in work/xr-runtime-fixes/l8persona.dylib \
-                       work/xr-runtime-fixes/l8localauth.dylib \
+                       work/xr-runtime-fixes/l8localauth-vpn.dylib \
+                       work/xr-runtime-fixes/l8localauth-passcode.dylib \
+                       work/xr-runtime-fixes/l8springboard.dylib \
+                       work/xr-runtime-fixes/xra1n-passcode-auth.dylib \
                        work/xr-runtime-fixes/l8files.dylib; do
             test "$(lipo -archs "$DYLIB")" = "arm64 arm64e"
             codesign --verify --strict "$DYLIB"
@@ -215,26 +261,83 @@ jobs:
           strings -a work/xr-runtime-fixes/l8persona.dylib \
             | grep -Fx 'CONTAINER_PERSONA_PRIMARY'
           plutil -lint work/xr-runtime-fixes/l8persona.plist
-          plutil -lint work/xr-runtime-fixes/l8localauth.plist
+          plutil -lint work/xr-runtime-fixes/l8localauth-vpn.plist
+          plutil -lint work/xr-runtime-fixes/l8localauth-passcode.plist
+          plutil -lint work/xr-runtime-fixes/l8springboard.plist
+          plutil -lint work/xr-runtime-fixes/xra1n-passcode-auth.plist
           plutil -lint work/xr-runtime-fixes/l8files.plist
-          otool -D work/xr-runtime-fixes/l8localauth.dylib \
-            | grep -Fx '/var/jb/usr/lib/TweakInject/l8localauth.dylib'
-          ! otool -L work/xr-runtime-fixes/l8localauth.dylib \
+          otool -D work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -Fx '/var/jb/usr/lib/TweakInject/l8localauth-passcode.dylib'
+          otool -D work/xr-runtime-fixes/l8localauth-vpn.dylib \
+            | grep -Fx '/var/jb/usr/lib/TweakInject/l8localauth-vpn.dylib'
+          ! otool -L work/xr-runtime-fixes/l8localauth-vpn.dylib \
             | grep -q LocalAuthentication
-          strings -a work/xr-runtime-fixes/l8localauth.dylib \
+          strings -a work/xr-runtime-fixes/l8localauth-vpn.dylib \
+            | grep -F 'nehelper'
+          ! otool -L work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -q LocalAuthentication
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
             | grep -Fx '/private/var/jb/.liter8-localauth'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'passcode:meetsCurrentConstraintsOutError:'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'changePasscodeFrom:to:skipRecovery:outError:'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'l8diag:'
+          ! strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'l8diag-flow:'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'passcode policy 1026 left raw for fallback'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'l8t id=%lld len=%llu'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'LAPSPasscodeViewControllerBase _setPasscodeType:'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'LAPSFetchNewPasscodeViewControllerInput setPasscodeType:'
+          strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'passcodeOptionsViewController:didSelectPasscodeType:'
+          ! strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'l8i kind='
+          ! strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'l8diag-type:'
+          ! strings -a work/xr-runtime-fixes/l8localauth-passcode.dylib \
+            | grep -F 'passcodeType mask'
+          otool -D work/xr-runtime-fixes/l8springboard.dylib \
+            | grep -Fx '/var/jb/usr/lib/TweakInject/l8springboard.dylib'
+          strings -a work/xr-runtime-fixes/l8springboard.dylib \
+            | grep -F 'l8springboard: verifier route=software'
+          ! strings -a work/xr-runtime-fixes/l8springboard.dylib \
+            | grep -F 'l8diag-ui:'
+          strings -a work/xr-runtime-fixes/l8springboard.dylib \
+            | grep -F 'SBFMobileKeyBag unlockWithOptions:error:'
+          strings -a work/xr-runtime-fixes/l8springboard.dylib \
+            | grep -F '/var/mobile/Library/l8acm.passcode-set'
+          strings -a work/xr-runtime-fixes/xra1n-passcode-auth.dylib \
+            | grep -F 'installed Preferences policy guard'
+          strings -a work/xr-runtime-fixes/xra1n-passcode-auth.dylib \
+            | grep -F 'loaded Preferences marker='
+          plutil -lint work/xr-runtime-fixes/xra1n-passcode-auth.plist
           strings -a work/xr-runtime-fixes/l8files.dylib \
             | grep -Fx '/var/jb/.xra1n-files'
           strings -a work/xr-runtime-fixes/l8files.dylib \
             | grep -Fx '22H390'
           python3 - <<'PY'
           import plistlib
-          with open('work/xr-runtime-fixes/l8localauth.plist', 'rb') as f:
+          with open('work/xr-runtime-fixes/l8localauth-passcode.plist', 'rb') as f:
+              plist = plistlib.load(f)
+          assert plist == {'Filter': {'Bundles': ['com.apple.Foundation']}}, plist
+          with open('work/xr-runtime-fixes/l8localauth-vpn.plist', 'rb') as f:
               plist = plistlib.load(f)
           assert plist == {'Filter': {'Executables': ['nehelper']}}, plist
+          with open('work/xr-runtime-fixes/xra1n-passcode-auth.plist', 'rb') as f:
+              plist = plistlib.load(f)
+          assert plist == {'Filter': {'Executables': ['Preferences']}}, plist
           with open('work/xr-runtime-fixes/l8files.plist', 'rb') as f:
               plist = plistlib.load(f)
           assert plist == {'Filter': {'Executables': ['fileproviderd', 'LocalStorageFileProvider']}}, plist
+          with open('work/xr-runtime-fixes/l8springboard.plist', 'rb') as f:
+              plist = plistlib.load(f)
+          assert plist == {'Filter': {'Executables': ['SpringBoard']}}, plist
           PY
           for BIN in work/xr-runtime-fixes/pfruntimeprobe \
                      work/xr-runtime-fixes/pfwatch \
@@ -297,8 +400,14 @@ jobs:
             work/xr-runtime-fixes/l8keychain.dylib
             work/xr-runtime-fixes/l8persona.dylib
             work/xr-runtime-fixes/l8persona.plist
-            work/xr-runtime-fixes/l8localauth.dylib
-            work/xr-runtime-fixes/l8localauth.plist
+            work/xr-runtime-fixes/l8localauth-vpn.dylib
+            work/xr-runtime-fixes/l8localauth-vpn.plist
+            work/xr-runtime-fixes/l8localauth-passcode.dylib
+            work/xr-runtime-fixes/l8localauth-passcode.plist
+            work/xr-runtime-fixes/l8springboard.dylib
+            work/xr-runtime-fixes/l8springboard.plist
+            work/xr-runtime-fixes/xra1n-passcode-auth.dylib
+            work/xr-runtime-fixes/xra1n-passcode-auth.plist
             work/xr-runtime-fixes/l8files.dylib
             work/xr-runtime-fixes/l8files.plist
             work/xr-runtime-fixes/pfruntimeprobe
