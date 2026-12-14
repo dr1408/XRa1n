@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "f1c7ad541d0a18a5567a1726c120363faab89beaef89e4eaf0acced2b0edf26a"
+BUNDLE_ARCHIVE_SHA256 = "9149c61b9f56117d52412f0b2baeb359d685eebd6a82dd34f633242b2b529a7b"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -122,11 +122,12 @@ ICON_HELPER_FILES = {
 }
 KEYCHAIN_FILE = (
     BUNDLE / "runtime/l8keychain.dylib",
-    "a2b9e092b9f195b13cf28cec2405a0a926e48c4886360ad6530451387e91fd9f",
+    "c2ef764a05802f3aa4a97db91bbce2afa2f4f49d81f4cfba206b5a5f748ba7c1",
     "/mnt1/usr/lib/l8keychain.dylib", 0o755,
 )
 KEYCHAIN_ACCEPTED = {
     KEYCHAIN_FILE[1],
+    "a2b9e092b9f195b13cf28cec2405a0a926e48c4886360ad6530451387e91fd9f",
     "4fc7cbce5c5aad691fe7146eef1dda25606fa788ce28338c6f00b0811fec97b5",
 }
 KEYCHAIN_MARKER = "/mnt1/usr/lib/.xra1n-keychain"
