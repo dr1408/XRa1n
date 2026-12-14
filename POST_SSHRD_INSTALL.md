@@ -88,6 +88,18 @@ read access to `/var/jb`; it does not unregister an app left behind by Sileo.
 For a stale uninstalled app, `uicache -u` on its former bundle path remains
 the separate cleanup operation.
 
+For a stale icon on an installed app, use this manual recovery sequence after
+enabling lhook:
+
+```sh
+killall -9 iconservicesagent 2>/dev/null || true
+/var/jb/usr/bin/uicache -p /var/jb/Applications/<AppName>.app
+/var/jb/usr/bin/sbreload
+```
+
+Do not add `iconservicesagent` to the normal every-boot restart loop. The
+agent is restarted on demand by the targeted `uicache` operation.
+
 The only replaced System paths are:
 
 - `/mnt1/usr/libexec/securityd` (weak-loads `/usr/lib/l8keychain.dylib`)
