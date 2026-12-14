@@ -13,7 +13,10 @@
  *     6    key_class_ak        device-only item secrets
  *     7    key_class_ck        always-available item secrets (Wi-Fi
  *                              passwords land here - measured)
+ *     8    key_class_dk        device-key item secrets
+ *     9    key_class_aku       device-only, this-device-only item secrets
  *     10   key_class_cku       always-available, this-device-only
+ *     11   key_class_dku       device-key, this-device-only item secrets
  *     39   metadata            the securityd metadata store key
  *
  * The interposition point is the client boundary, not ks_crypt itself:
@@ -76,6 +79,7 @@
 
 #include <CommonCrypto/CommonCrypto.h>
 #include <mach/kern_return.h>
+#include <dlfcn.h>
 #include <sys/stat.h>
 #include <sys/syslog.h>
 #include <errno.h>
@@ -152,6 +156,9 @@ enum {
                          * measured on device: wifid's AirPort password add
                          * is an 'oe' of class 7 (2026-11-04 re-join) */
     kKeyClassCKU = 10,  /* key_class_cku: observed failing inserts */
+    kKeyClassDK = 8,    /* key_class_dk: device-key item secrets */
+    kKeyClassAKU = 9,   /* key_class_aku: device-only, this-device-only */
+    kKeyClassDKU = 11,  /* key_class_dku: device-key, this-device-only */
     kKeyClassMeta = 39, /* the securityd metadata store key */
     kKeybagDevice = 0,  /* g_keychain_keybag: the DEVICE keybag handle */
     kBlobHeader = 8,
@@ -192,6 +199,351 @@ static pthread_mutex_t gMasterLock = PTHREAD_MUTEX_INITIALIZER;
 static uint8_t gMaster[32];
 static bool gHaveMaster;
 
+/* Diagnostic-only metadata-store inspection.  The guarded probe below keeps
+ * the original method and return values unchanged; it only records the
+ * request metadata needed for correlation. */
+static bool gMetadataDiagReady;
+static bool gMetadataClassFound;
+static bool gMetadataSelectorFound;
+static unsigned gMetadataArgumentCount;
+static char gMetadataEncoding[96];
+static const char *gMetadataDiagState = "not-run";
+static bool gMetadataProbeInstalled;
+static unsigned long long gMetadataCallSequence;
+static char gItemMetadataEncoding[96];
+static char gItemClassKeyEncoding[96];
+static bool gItemClassKeyProbeInstalled;
+static unsigned long long gItemCallSequence;
+static __thread unsigned long long gActiveItemCall;
+static bool gNewKeySelectorFound;
+static unsigned gNewKeyArgumentCount;
+static char gNewKeyEncoding[128];
+static bool gNewKeyAbiMatch;
+static bool gNewKeyProbeInstalled;
+static unsigned long long gNewKeyCallSequence;
+static void *(*gNewKeyOriginal)(void *, void *, int, int, void *, void *,
+                                void **);
+static bool gWriteKeySelectorFound;
+static unsigned gWriteKeyArgumentCount;
+static char gWriteKeyEncoding[128];
+static bool gWriteKeyAbiMatch;
+static bool gWriteKeyProbeInstalled;
+static unsigned long long gWriteKeyCallSequence;
+static void *(*gWriteKeyOriginal)(void *, void *, void *, int, int, void *,
+                                  void *, void **);
+static void *(*gMetadataOriginal)(void *, void *, int, int, void *, bool,
+                                  void **);
+static void *(*gItemClassKeyOriginal)(void *, void *, int, bool, void **);
+
+static bool shim_enabled(void);
+static bool is_securityd(void);
+
+static void *(*l8_objc_getClass)(const char *);
+static void *(*l8_class_getInstanceMethod)(void *, void *);
+static const char *(*l8_method_getTypeEncoding)(void *);
+static unsigned (*l8_method_getNumberOfArguments)(void *);
+static void *(*l8_sel_registerName)(const char *);
+static void *(*l8_method_setImplementation)(void *, void *);
+static long (*l8_objc_msgSend_long)(void *, void *);
+
+static long l8_error_code(void **errorOut)
+{
+    if (errorOut == NULL || *errorOut == NULL ||
+        l8_objc_msgSend_long == NULL || l8_sel_registerName == NULL)
+        return 0;
+    void *selector = l8_sel_registerName("code");
+    return selector != NULL ? l8_objc_msgSend_long(*errorOut, selector) : 0;
+}
+
+static bool l8_metadata_runtime_api_init(void)
+{
+    l8_objc_getClass = (void *(*)(const char *))dlsym(
+        RTLD_DEFAULT, "objc_getClass");
+    l8_class_getInstanceMethod = (void *(*)(void *, void *))dlsym(
+        RTLD_DEFAULT, "class_getInstanceMethod");
+    l8_method_getTypeEncoding = (const char *(*)(void *))dlsym(
+        RTLD_DEFAULT, "method_getTypeEncoding");
+    l8_method_getNumberOfArguments = (unsigned (*)(void *))dlsym(
+        RTLD_DEFAULT, "method_getNumberOfArguments");
+    l8_sel_registerName = (void *(*)(const char *))dlsym(
+        RTLD_DEFAULT, "sel_registerName");
+    l8_method_setImplementation = (void *(*)(void *, void *))dlsym(
+        RTLD_DEFAULT, "method_setImplementation");
+    l8_objc_msgSend_long = (long (*)(void *, void *))dlsym(
+        RTLD_DEFAULT, "objc_msgSend");
+    return l8_objc_getClass != NULL && l8_class_getInstanceMethod != NULL &&
+           l8_method_getTypeEncoding != NULL &&
+           l8_method_getNumberOfArguments != NULL &&
+           l8_sel_registerName != NULL &&
+           l8_method_setImplementation != NULL;
+}
+
+/* Diagnostic only.  This is deliberately installed only when the complete
+ * runtime ABI matches the value observed in the XR 18.7.12 binary.  It does
+ * not alter the return value or any key material; it records the request
+ * metadata needed to correlate the native class-0 path with Liter8's class-39
+ * ks_crypt capture. */
+static void *l8_metadata_probe(void *self, void *cmd, int keyclass, int keybag,
+                              void *keySpecifier, bool allowWrites,
+                              void **errorOut)
+{
+    unsigned long long sequence = __sync_add_and_fetch(&gMetadataCallSequence, 1);
+    uint64_t thread = 0;
+    (void)pthread_threadid_np(NULL, &thread);
+    void *result = gMetadataOriginal != NULL
+                       ? gMetadataOriginal(self, cmd, keyclass, keybag,
+                                           keySpecifier, allowWrites, errorOut)
+                       : NULL;
+    syslog(LOG_NOTICE,
+           "l8meta-call: seq=%llu itemCall=%llu thread=%llu class=%d bag=%d "
+           "allowWrites=%d specifier=%d result=%d error=%d errorCode=%ld "
+           "correlation=itemCall/thread pid=%d",
+           sequence, gActiveItemCall, (unsigned long long)thread,
+           keyclass, keybag, allowWrites ? 1 : 0,
+           keySpecifier != NULL ? 1 : 0, result != NULL ? 1 : 0,
+           errorOut != NULL && *errorOut != NULL ? 1 : 0,
+           l8_error_code(errorOut), getpid());
+    return result;
+}
+
+/* Exact-ABI, pass-through item-side correlation.  The ID is per invocation,
+ * not a keychain identifier or object address.  It survives nested calls on
+ * the same thread only while the original implementation is executing. */
+static void *l8_item_classkey_probe(void *self, void *cmd, int keybag,
+                                    bool allowWrites, void **errorOut)
+{
+    unsigned long long call = __sync_add_and_fetch(&gItemCallSequence, 1);
+    unsigned long long previous = gActiveItemCall;
+    gActiveItemCall = call;
+    void *result = gItemClassKeyOriginal(self, cmd, keybag, allowWrites,
+                                         errorOut);
+    gActiveItemCall = previous;
+    syslog(LOG_NOTICE,
+           "l8meta-item-call: call=%llu bag=%d allowWrites=%d result=%d "
+           "error=%d errorCode=%ld correlation=itemCall/thread pid=%d",
+           call, keybag, allowWrites ? 1 : 0, result != NULL ? 1 : 0,
+           errorOut != NULL && *errorOut != NULL ? 1 : 0,
+           l8_error_code(errorOut), getpid());
+    return result;
+}
+
+/* The following two wrappers are diagnostic-only pass-throughs.  They are
+ * installed only after the live 22H390 Objective-C encodings match the
+ * encodings recovered from the same securityd image.  In particular, they
+ * never create a key, retry a read, or alter an error/result. */
+static void *l8_newkey_probe(void *self, void *cmd, int keyclass, int keybag,
+                             void *keySpecifier, void *database,
+                             void **errorOut)
+{
+    unsigned long long sequence = __sync_add_and_fetch(&gNewKeyCallSequence, 1);
+    uint64_t thread = 0;
+    (void)pthread_threadid_np(NULL, &thread);
+    void *result = gNewKeyOriginal != NULL
+                       ? gNewKeyOriginal(self, cmd, keyclass, keybag,
+                                         keySpecifier, database, errorOut)
+                       : NULL;
+    syslog(LOG_NOTICE,
+           "l8meta-newkey: seq=%llu thread=%llu class=%d bag=%d "
+           "specifier=%d database=%d result=%d error=%d errorCode=%ld "
+           "correlation=newkey/thread pid=%d",
+           sequence, (unsigned long long)thread, keyclass, keybag,
+           keySpecifier != NULL ? 1 : 0, database != NULL ? 1 : 0,
+           result != NULL ? 1 : 0, errorOut != NULL && *errorOut != NULL,
+           l8_error_code(errorOut), getpid());
+    return result;
+}
+
+static void *l8_writekey_probe(void *self, void *cmd, void *key, int keyclass,
+                               int keybag, void *keySpecifier, void *database,
+                               void **errorOut)
+{
+    unsigned long long sequence = __sync_add_and_fetch(&gWriteKeyCallSequence, 1);
+    uint64_t thread = 0;
+    (void)pthread_threadid_np(NULL, &thread);
+    void *result = gWriteKeyOriginal != NULL
+                       ? gWriteKeyOriginal(self, cmd, key, keyclass, keybag,
+                                           keySpecifier, database, errorOut)
+                       : NULL;
+    syslog(LOG_NOTICE,
+           "l8meta-writekey: seq=%llu thread=%llu class=%d bag=%d key=%d "
+           "specifier=%d database=%d result=%d error=%d errorCode=%ld "
+           "correlation=writekey/thread pid=%d",
+           sequence, (unsigned long long)thread, keyclass, keybag,
+           key != NULL ? 1 : 0, keySpecifier != NULL ? 1 : 0,
+           database != NULL ? 1 : 0, result != NULL ? 1 : 0,
+           errorOut != NULL && *errorOut != NULL, l8_error_code(errorOut),
+           getpid());
+    return result;
+}
+
+static void l8_metadata_diagnose(void)
+{
+    if (gMetadataDiagReady || !shim_enabled() || !is_securityd())
+        return;
+    gMetadataDiagReady = true;
+    if (!l8_metadata_runtime_api_init()) {
+        gMetadataDiagState = "runtime-api-unavailable";
+        return;
+    }
+
+    /* Discover the item-side ABI without reading item fields. */
+    void *item = l8_objc_getClass("SecDbKeychainItemV7");
+    const char *itemSelectors[] = {
+        "metadataAttributesWithError:",
+        "metadataClassKeyWithKeybag:allowWrites:error:",
+    };
+    char *itemEncodings[] = {
+        gItemMetadataEncoding,
+        gItemClassKeyEncoding,
+    };
+    for (unsigned i = 0; i < 2; i++) {
+        void *sel = l8_sel_registerName(itemSelectors[i]);
+        void *found = item != NULL && sel != NULL
+                          ? l8_class_getInstanceMethod(item, sel) : NULL;
+        const char *type = found != NULL ? l8_method_getTypeEncoding(found)
+                                         : NULL;
+        snprintf(itemEncodings[i], 96, "%s", type != NULL ? type : "<missing>");
+    }
+
+    void *itemSel = l8_sel_registerName(
+        "metadataClassKeyWithKeybag:allowWrites:error:");
+    void *itemMethod = item != NULL && itemSel != NULL
+                           ? l8_class_getInstanceMethod(item, itemSel) : NULL;
+    if (itemMethod != NULL &&
+        strcmp(gItemClassKeyEncoding, "@32@0:8i16B20^@24") == 0 &&
+        l8_method_getNumberOfArguments(itemMethod) == 5) {
+        gItemClassKeyOriginal =
+            (void *(*)(void *, void *, int, bool, void **))
+                l8_method_setImplementation(itemMethod,
+                                            (void *)l8_item_classkey_probe);
+        gItemClassKeyProbeInstalled = gItemClassKeyOriginal != NULL;
+    }
+
+    void *store = l8_objc_getClass("SecDbKeychainMetadataKeyStore");
+    void *selector = l8_sel_registerName(
+        "keyForKeyclass:keybag:keySpecifier:allowWrites:error:");
+    void *method = store != NULL && selector != NULL
+                       ? l8_class_getInstanceMethod(store, selector)
+                       : NULL;
+    gMetadataClassFound = store != NULL;
+    gMetadataSelectorFound = method != NULL;
+    if (method == NULL) {
+        gMetadataDiagState = store == NULL ? "class-missing" : "selector-missing";
+        return;
+    }
+
+    /* Static 22H390 ObjC metadata gives these exact encodings:
+     *
+     *   newKeyForKeyclass:withKeybag:keySpecifier:database:error:
+     *       @48@0:8i16i20@24^{__OpaqueSecDbConnection=}32^@40
+     *   writeKey:ForKeyclass:withKeybag:keySpecifier:database:error:
+     *       @56@0:8@16i24i28@32^{__OpaqueSecDbConnection=}40^@48
+     *
+     * Report and, only on an exact match, pass through both methods.  This
+     * identifies the writable creation/transaction boundary without taking
+     * the write path or supplying a software class-0 key. */
+    const char *newKeySelector =
+        "newKeyForKeyclass:withKeybag:keySpecifier:database:error:";
+    const char *newKeyExpected =
+        "@48@0:8i16i20@24^{__OpaqueSecDbConnection=}32^@40";
+    const char *writeKeySelector =
+        "writeKey:ForKeyclass:withKeybag:keySpecifier:database:error:";
+    const char *writeKeyExpected =
+        "@56@0:8@16i24i28@32^{__OpaqueSecDbConnection=}40^@48";
+    void *newKeySel = l8_sel_registerName(newKeySelector);
+    void *newKeyMethod = store != NULL && newKeySel != NULL
+                             ? l8_class_getInstanceMethod(store, newKeySel)
+                             : NULL;
+    gNewKeySelectorFound = newKeyMethod != NULL;
+    if (newKeyMethod != NULL) {
+        const char *type = l8_method_getTypeEncoding(newKeyMethod);
+        snprintf(gNewKeyEncoding, sizeof(gNewKeyEncoding), "%s",
+                 type != NULL ? type : "<null>");
+        gNewKeyArgumentCount = l8_method_getNumberOfArguments(newKeyMethod);
+        gNewKeyAbiMatch = type != NULL && strcmp(type, newKeyExpected) == 0 &&
+                          gNewKeyArgumentCount == 7;
+        if (gNewKeyAbiMatch) {
+            gNewKeyOriginal =
+                (void *(*)(void *, void *, int, int, void *, void *, void **))
+                    l8_method_setImplementation(newKeyMethod,
+                                                (void *)l8_newkey_probe);
+            gNewKeyProbeInstalled = gNewKeyOriginal != NULL;
+        }
+    }
+
+    void *writeKeySel = l8_sel_registerName(writeKeySelector);
+    void *writeKeyMethod = store != NULL && writeKeySel != NULL
+                               ? l8_class_getInstanceMethod(store, writeKeySel)
+                               : NULL;
+    gWriteKeySelectorFound = writeKeyMethod != NULL;
+    if (writeKeyMethod != NULL) {
+        const char *type = l8_method_getTypeEncoding(writeKeyMethod);
+        snprintf(gWriteKeyEncoding, sizeof(gWriteKeyEncoding), "%s",
+                 type != NULL ? type : "<null>");
+        gWriteKeyArgumentCount = l8_method_getNumberOfArguments(writeKeyMethod);
+        gWriteKeyAbiMatch = type != NULL && strcmp(type, writeKeyExpected) == 0 &&
+                            gWriteKeyArgumentCount == 8;
+        if (gWriteKeyAbiMatch) {
+            gWriteKeyOriginal =
+                (void *(*)(void *, void *, void *, int, int, void *, void *,
+                           void **))l8_method_setImplementation(
+                    writeKeyMethod, (void *)l8_writekey_probe);
+            gWriteKeyProbeInstalled = gWriteKeyOriginal != NULL;
+        }
+    }
+
+    const char *encoding = l8_method_getTypeEncoding(method);
+    gMetadataArgumentCount = l8_method_getNumberOfArguments(method);
+    snprintf(gMetadataEncoding, sizeof(gMetadataEncoding), "%s",
+             encoding != NULL ? encoding : "<null>");
+    /* Exact ABI from the XR image: object return, (int,int,object,BOOL,
+     * NSError **), seven total Objective-C arguments including self/_cmd. */
+    if (encoding != NULL && strcmp(encoding, "@44@0:8i16i20@24B32^@36") == 0 &&
+        gMetadataArgumentCount == 7 && l8_method_setImplementation != NULL) {
+        gMetadataOriginal = (void *(*)(void *, void *, int, int, void *, bool,
+                                       void **))l8_method_setImplementation(
+            method, (void *)l8_metadata_probe);
+        gMetadataProbeInstalled = gMetadataOriginal != NULL;
+        gMetadataDiagState = gMetadataProbeInstalled ? "probe-installed"
+                                                      : "probe-install-failed";
+    } else {
+        gMetadataDiagState = "observed-abi-mismatch";
+    }
+}
+
+static void l8_metadata_report(void)
+{
+    if (!gMetadataDiagReady)
+        return;
+    syslog(LOG_NOTICE,
+           "l8meta: status=%s class=%d selector=%d args=%u encoding=%s "
+           "hook=%s pid=%d",
+           gMetadataDiagState, gMetadataClassFound,
+           gMetadataSelectorFound, gMetadataArgumentCount,
+           gMetadataEncoding[0] != '\0' ? gMetadataEncoding : "<none>",
+           gMetadataProbeInstalled ? "installed" : "none", getpid());
+    syslog(LOG_NOTICE,
+           "l8meta-item-abi: metadata=%s classkey=%s hook=%s pid=%d",
+           gItemMetadataEncoding[0] ? gItemMetadataEncoding : "<not-run>",
+           gItemClassKeyEncoding[0] ? gItemClassKeyEncoding : "<not-run>",
+           gItemClassKeyProbeInstalled ? "installed" : "none",
+           getpid());
+    syslog(LOG_NOTICE,
+           "l8meta-newkey-abi: selector=%d args=%u encoding=%s abi=%s "
+           "hook=%s create=pass-through-only pid=%d",
+           gNewKeySelectorFound, gNewKeyArgumentCount,
+           gNewKeyEncoding[0] ? gNewKeyEncoding : "<none>",
+           gNewKeyAbiMatch ? "verified-22H390" : "mismatch-or-missing",
+           gNewKeyProbeInstalled ? "installed" : "none", getpid());
+    syslog(LOG_NOTICE,
+           "l8meta-writekey-abi: selector=%d args=%u encoding=%s abi=%s "
+           "transaction=database-argument pass-through-only hook=%s pid=%d",
+           gWriteKeySelectorFound, gWriteKeyArgumentCount,
+           gWriteKeyEncoding[0] ? gWriteKeyEncoding : "<none>",
+           gWriteKeyAbiMatch ? "verified-22H390" : "mismatch-or-missing",
+           gWriteKeyProbeInstalled ? "installed" : "none", getpid());
+}
+
 /* ------------------------------------------------------------------ */
 /* Gates                                                               */
 /* ------------------------------------------------------------------ */
@@ -224,13 +576,17 @@ static bool is_securityd(void)
  * and unwrap replacements cannot drift apart about which requests are
  * theirs. Everything failing it goes to the real implementation.
  *
- * The class set is the item-secret classes only. The device-key classes
- * (8 dk, 11 dku, 12 akpu) and any other bag are deliberately not served:
- * those keys guard system state this shim must not pretend to hold. */
+ * The class set is the item-secret classes only. Class 12 (akpu), metadata
+ * outside the explicit set, and any other bag remain pass-through. Classes
+ * 8/9/11 are deliberately opt-in here because their native path currently
+ * produces unreadable rows on this SEP-less XR; serving them uses the same
+ * per-class software-key contract as the existing item classes. */
 static bool class_is_served(int keyclass)
 {
     return keyclass == kKeyClassAK || keyclass == kKeyClassCK ||
-           keyclass == kKeyClassCKU || keyclass == kKeyClassMeta;
+           keyclass == kKeyClassDK || keyclass == kKeyClassAKU ||
+           keyclass == kKeyClassCKU || keyclass == kKeyClassDKU ||
+           keyclass == kKeyClassMeta;
 }
 
 static bool request_is_ours(int keyclass, int keybag, const void *source,
@@ -508,6 +864,7 @@ extern kern_return_t aks_unwrap_key(const void *source, int source_len,
 static void l8_diag(const char *op, const char *path, int keyclass, int keybag,
                     int source_len, int dest_len, kern_return_t rc)
 {
+    l8_metadata_report();
     syslog(LOG_NOTICE,
            "l8keychain: op=%s path=%s class=%d bag=%d src=%d dst=%d rc=0x%x pid=%d",
            op, path, keyclass, keybag, source_len, dest_len,
@@ -699,6 +1056,7 @@ __attribute__((constructor)) static void l8keychain_loaded(void)
 {
     if (!is_securityd())
         return;
+    l8_metadata_diagnose();
     syslog(LOG_NOTICE, "l8keychain: software class-key shim loaded (%s)",
            shim_enabled() ? "enabled" : "marker absent, dormant");
 }

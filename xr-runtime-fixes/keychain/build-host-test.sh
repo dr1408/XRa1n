@@ -121,6 +121,28 @@ int main(void)
     rc = l8_aks_unwrap_key(cku, cku_len, 10, 0, back, &back_len);
     check("unwrap class 10 round-trips", rc == 0 && back_len == 40);
 
+    /* Expanded experimental coverage for the classes that reproduced the
+     * XR read failure. Each class derives a separate software key and must
+     * preserve its own class in the caller-visible result. */
+    const int expanded_classes[] = { 8, 9, 11 };
+    for (size_t i = 0; i < sizeof(expanded_classes) / sizeof(expanded_classes[0]); i++) {
+        int cls = expanded_classes[i];
+        uint8_t expanded[256];
+        int expanded_len = (int)sizeof(expanded);
+        actual_class = -1;
+        rc = l8_aks_wrap_key(secret, 40, cls, 0, expanded,
+                             &expanded_len, &actual_class);
+        char label[64];
+        snprintf(label, sizeof(label), "wrap class %d succeeds", cls);
+        check(label, rc == 0 && actual_class == cls &&
+              expanded_len == kNativeTokenBytes && token_valid(expanded, cls));
+        back_len = (int)sizeof(back);
+        rc = l8_aks_unwrap_key(expanded, expanded_len, cls, 0, back, &back_len);
+        snprintf(label, sizeof(label), "unwrap class %d round-trips", cls);
+        check(label, rc == 0 && back_len == 40 &&
+              memcmp(back, secret, 40) == 0);
+    }
+
     /* A class-7 blob does not unwrap as class 6: cross-class stays a
      * pass-through for every served class, not only the old two. */
     stub_hits = 0;
@@ -141,12 +163,11 @@ int main(void)
     rc = l8_aks_wrap_key(secret, 40, 6, 3, out, &dest_len, &actual_class);
     check("non-device keybag passes through", stub_hits == 1 && rc == 0xe00002f0);
 
-    /* An unknown class is never ours. 8 (dk) is a device-key class the
-     * shim deliberately does not serve. */
+    /* Class 12 (akpu) remains deliberately unserved. */
     stub_hits = 0;
     dest_len = (int)sizeof(out);
-    rc = l8_aks_wrap_key(secret, 40, 8, 0, out, &dest_len, &actual_class);
-    check("unserved class 8 passes through", stub_hits == 1 && rc == 0xe00002f0);
+    rc = l8_aks_wrap_key(secret, 40, 12, 0, out, &dest_len, &actual_class);
+    check("unserved class 12 passes through", stub_hits == 1 && rc == 0xe00002f0);
 
     /* A sidecar with a corrupted MAC must fail, not decrypt. */
     dest_len = (int)sizeof(out);

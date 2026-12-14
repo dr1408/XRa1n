@@ -1,0 +1,39 @@
+name: Build XR Keychain Metadata Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build disposable iOS keychain probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/keychain-metadata-probe
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          CLANG="$(xcrun --sdk iphoneos --find clang)"
+          "$CLANG" -target arm64-apple-ios18.0 -isysroot "$SDK" \
+            -fobjc-arc -Wall -Wextra -Werror -Os \
+            -framework Foundation -framework Security \
+            xr-runtime-fixes/keychain/metadata-probe.m \
+            -o work/keychain-metadata-probe/xrmeta-test
+          codesign --force --sign - --timestamp=none \
+            --entitlements xr-runtime-fixes/keychain/metadata-probe.entitlements \
+            work/keychain-metadata-probe/xrmeta-test
+          codesign --verify --strict work/keychain-metadata-probe/xrmeta-test
+          shasum -a 256 work/keychain-metadata-probe/xrmeta-test \
+            > work/keychain-metadata-probe/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xr-keychain-metadata-probe-${{ github.sha }}
+          path: work/keychain-metadata-probe/
+          if-no-files-found: error

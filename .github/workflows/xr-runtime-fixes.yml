@@ -244,6 +244,16 @@ jobs:
             | grep -F 'watchdogPackFromState:'
           strings -a work/xr-runtime-fixes/xra1n-coreauth.dylib \
             | grep -F 'gracePeriodStateFromState:'
+          strings -a work/xr-runtime-fixes/l8keychain.dylib \
+            | grep -F 'l8meta-newkey-abi:'
+          strings -a work/xr-runtime-fixes/l8keychain.dylib \
+            | grep -F 'l8meta-writekey-abi:'
+          strings -a work/xr-runtime-fixes/l8keychain.dylib \
+            | grep -F 'errorCode='
+          strings -a work/xr-runtime-fixes/l8keychain.dylib \
+            | grep -F 'create=pass-through-only'
+          ! strings -a work/xr-runtime-fixes/l8keychain.dylib \
+            | grep -F 'class-0 writable repair'
           strings -a work/xr-runtime-fixes/xra1n-passcode-auth.dylib \
             | grep -F 'Preferences'
           for DYLIB in work/xr-runtime-fixes/l8persona.dylib \
