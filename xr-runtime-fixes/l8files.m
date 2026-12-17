@@ -156,9 +156,15 @@ static id hostLaunch(id self, SEL command) {
 static BOOL legit(id self, SEL command) {
     if (!enabled()) return oldLegit(self, command);
     SEL identifier = sel_registerName("identifier");
-    if (![self respondsToSelector:identifier]) return NO;
+    if (![self respondsToSelector:identifier]) return oldLegit(self, command);
     id value = ((id (*)(id, SEL))objc_msgSend)(self, identifier);
-    return [value isEqual:@"com.apple.FileProvider.LocalStorage"];
+    if ([value isEqual:@"com.apple.FileProvider.LocalStorage"]) return YES;
+    if ([value isEqual:@"com.apple.mobileslideshow.PhotosFileProvider"] ||
+        [value isEqual:@"com.apple.CloudDocs.iCloudDriveFileProvider"]) {
+        os_log_error(OS_LOG_DEFAULT, "xra1n-files: allowing provider descriptor %{public}@ without native persona", value);
+        return YES;
+    }
+    return oldLegit(self, command);
 }
 
 static BOOL hook(Class cls, const char *name, IMP replacement, void *saved) {
@@ -175,7 +181,10 @@ __attribute__((constructor)) static void install(void) {
         if (!enabled() || geteuid() != 501) return;
         const char *program = getprogname();
         if (!program || (strcmp(program, "fileproviderd") &&
-                         strcmp(program, "LocalStorageFileProvider"))) return;
+                         strcmp(program, "LocalStorageFileProvider") &&
+                         strcmp(program, "PhotosFileProvider") &&
+                         strcmp(program, "bird") &&
+                         strcmp(program, "com.apple.CloudDocs.iCloudDriveFileProvider"))) return;
         char machine[64] = {0}, build[64] = {0};
         size_t size = sizeof(machine);
         if (sysctlbyname("hw.machine", machine, &size, NULL, 0) ||

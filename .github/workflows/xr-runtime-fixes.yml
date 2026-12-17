@@ -344,7 +344,7 @@ jobs:
           assert plist == {'Filter': {'Executables': ['Preferences']}}, plist
           with open('work/xr-runtime-fixes/l8files.plist', 'rb') as f:
               plist = plistlib.load(f)
-          assert plist == {'Filter': {'Executables': ['fileproviderd', 'LocalStorageFileProvider']}}, plist
+          assert plist == {'Filter': {'Executables': ['fileproviderd', 'LocalStorageFileProvider', 'PhotosFileProvider', 'bird', 'com.apple.CloudDocs.iCloudDriveFileProvider']}}, plist
           with open('work/xr-runtime-fixes/l8springboard.plist', 'rb') as f:
               plist = plistlib.load(f)
           assert plist == {'Filter': {'Executables': ['SpringBoard']}}, plist

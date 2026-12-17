@@ -24,10 +24,12 @@ SIGNER = ROOT / "tools/xra1n-tweaksign.sh"
 PREP_SHA = "0a5ed93e37c1623a4d3f2067a53d434b04408a8d446209e3b9301d7152de01b7"
 DEB_SHA = "e21dc91bdc1be193dc915daecfff45256239b4fe583a36861e662ab1f43906dc"
 DEB_PATH = "/var/jb/var/root/ellekit_1.2_iphoneos-arm64.deb"
-PREF_DEB = ROOT / "install-bundle/iphone11,8-22H390/finalize/preferenceloader_2.3.3_iphoneos-arm64.deb"
-PREF_DEB_SHA = "eaacb5204e13dee166cc44763566bbbd565fbf3cf1ecc25b1a2f432b6bee6f86"
-PREF_PAYLOAD_SHA = "b873329f3293916e167ef0783f6052d6cbd27a4a20ccfa201889031eed621987"
-PREF_SIGNED_SHA = "42e5680ca80649d1c1624c3c3a75cbdefe0d1bf5b9424db05de55a0b8cdc77a5"
+PREF_DEB = ROOT / "install-bundle/iphone11,8-22H390/finalize/PreferenceLoader_2.3.3-14_rootless_arm64.deb"
+PREF_DEB_SHA = "7baa94ff1ed6c5df85c3b336db09dbbc0e89bc8100c0496c922dd1dcb6103cf6"
+PREF_PAYLOAD_SHA = "9c692f39525e60a42ddadc24e7e0b3cb9594607e6e97d7a2cc15b3ad33e6c7b8"
+PREF_SIGNED_SHA = "515e889e5604fdd3e674ca72fd18ada6121dfdc9085ff24122e20a9f343adb9a"
+PREF_OLD_PAYLOAD_SHA = "b873329f3293916e167ef0783f6052d6cbd27a4a20ccfa201889031eed621987"
+PREF_OLD_SIGNED_SHA = "42e5680ca80649d1c1624c3c3a75cbdefe0d1bf5b9424db05de55a0b8cdc77a5"
 PREF_PLIST_SHA = "0c4adfdb2c5b035f7577103263af7fecdb389887ca92f4b56d76d271352adde9"
 NEWTERM_LOGIN = ROOT / "install-bundle/iphone11,8-22H390/apps/newterm/newterm-login"
 NEWTERM_HELPER = ROOT / "install-bundle/iphone11,8-22H390/apps/newterm/newterm-helper"
@@ -78,10 +80,12 @@ incomplete=0
 prep_sha={PREP_SHA}
 deb_sha={DEB_SHA}
 deb={DEB_PATH}
-pref_deb=/var/jb/var/root/preferenceloader_2.3.3_iphoneos-arm64.deb
+pref_deb=/var/jb/var/root/PreferenceLoader_2.3.3-14_rootless_arm64.deb
 pref_deb_sha={PREF_DEB_SHA}
 pref_payload_sha={PREF_PAYLOAD_SHA}
 pref_signed_sha={PREF_SIGNED_SHA}
+pref_old_payload_sha={PREF_OLD_PAYLOAD_SHA}
+pref_old_signed_sha={PREF_OLD_SIGNED_SHA}
 pref_plist_sha={PREF_PLIST_SHA}
 sileo_sha={SILEO_BINARY_SHA256}
 pref_data='{pref_payload}'
@@ -276,12 +280,17 @@ fi
 # PreferenceLoader's package installs to MobileSubstrate's directory. Our
 # session-guarded ElleKit loader scans TweakInject instead, so keep a verified
 # copy there without enabling injection or restarting Preferences.
-pref_state=$(dpkg-query -W -f='${{Version}} ${{Status}}' preferenceloader 2>/dev/null || true)
+pref_state=$(dpkg-query -W -f='${{Version}} ${{Status}}' com.tune.preferenceloader 2>/dev/null || true)
 case "$pref_state" in
-    '2.3.3 install ok installed') echo '[=] PreferenceLoader 2.3.3 registered' ;;
-    ''|'2.3.3 deinstall ok config-files')
+    '2.3.3-14 install ok installed') echo '[=] PreferenceLoader 2.3.3-14 registered' ;;
+    ''|' '|'2.3.3-14 deinstall ok config-files')
+        legacy_pref_state=$(dpkg-query -W -f='${{Version}} ${{Status}}' preferenceloader 2>/dev/null || true)
+        case "$legacy_pref_state" in
+            ''|' '|'2.3.3 install ok installed'|'2.3.3 deinstall ok config-files') ;;
+            *) fail "unexpected legacy PreferenceLoader package state: $legacy_pref_state" ;;
+        esac
         if [ "$mode" = check ]; then
-            echo '[?] PreferenceLoader 2.3.3 not installed'
+            echo '[?] PreferenceLoader 2.3.3-14 not installed'
             incomplete=1
         else
             if [ -e "$pref_deb" ]; then
@@ -294,14 +303,14 @@ case "$pref_state" in
                 [ "$(sha "$pref_deb")" = "$pref_deb_sha" ] || fail 'PreferenceLoader staging hash mismatch'
             fi
             dpkg -i "$pref_deb" || fail 'PreferenceLoader package install failed'
-            pref_state=$(dpkg-query -W -f='${{Version}} ${{Status}}' preferenceloader 2>/dev/null || true)
-            [ "$pref_state" = '2.3.3 install ok installed' ] || fail "unexpected PreferenceLoader package state: $pref_state"
-            echo '[+] PreferenceLoader 2.3.3 installed'
+            pref_state=$(dpkg-query -W -f='${{Version}} ${{Status}}' com.tune.preferenceloader 2>/dev/null || true)
+            [ "$pref_state" = '2.3.3-14 install ok installed' ] || fail "unexpected PreferenceLoader package state: $pref_state"
+            echo '[+] PreferenceLoader 2.3.3-14 installed'
         fi ;;
     *) fail "unexpected PreferenceLoader package state: $pref_state" ;;
 esac
 
-if [ "$pref_state" = '2.3.3 install ok installed' ]; then
+if [ "$pref_state" = '2.3.3-14 install ok installed' ]; then
     pref_src_dylib="$pref_source/PreferenceLoader.dylib"
     pref_src_plist="$pref_source/PreferenceLoader.plist"
     pref_dst_dylib="$pref_target/PreferenceLoader.dylib"
@@ -320,19 +329,21 @@ if [ "$pref_state" = '2.3.3 install ok installed' ]; then
     done
     if [ -f "$pref_dst_dylib" ]; then
         case "$(sha "$pref_dst_dylib")" in
-            "$pref_payload_sha"|"$pref_signed_sha") ;;
+            "$pref_payload_sha"|"$pref_signed_sha"|"$pref_old_payload_sha"|"$pref_old_signed_sha") ;;
             *) fail 'unknown ElleKit PreferenceLoader dylib' ;;
         esac
     fi
     if [ -f "$pref_dst_plist" ]; then
         [ "$(sha "$pref_dst_plist")" = "$pref_plist_sha" ] || fail 'unknown ElleKit PreferenceLoader filter'
     fi
-    if [ ! -f "$pref_dst_dylib" ] || [ ! -f "$pref_dst_plist" ]; then
+    pref_copy_dylib=0
+    [ -f "$pref_dst_dylib" ] && [ "$(sha "$pref_dst_dylib")" = "$pref_signed_sha" ] || pref_copy_dylib=1
+    if [ "$pref_copy_dylib" = 1 ] || [ ! -f "$pref_dst_plist" ]; then
         if [ "$mode" = check ]; then
-            echo '[?] ElleKit PreferenceLoader copy incomplete'
+            echo '[?] ElleKit PreferenceLoader copy needs upgrade or signing'
             incomplete=1
         else
-            if [ ! -f "$pref_dst_dylib" ]; then
+            if [ "$pref_copy_dylib" = 1 ]; then
                 cp -p "$pref_src_dylib" "$pref_dst_dylib"
                 chown 0:0 "$pref_dst_dylib"
                 chmod 0755 "$pref_dst_dylib"

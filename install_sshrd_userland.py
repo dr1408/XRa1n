@@ -29,7 +29,7 @@ from host_tools import configure as configure_host_tools, tool as host_tool
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
 BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "9149c61b9f56117d52412f0b2baeb359d685eebd6a82dd34f633242b2b529a7b"
+BUNDLE_ARCHIVE_SHA256 = "1ec97553664a658366608323c6df28a89b49c9359cb1afa0f451bdc666aa25be"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -172,15 +172,25 @@ XR_RUNTIME_FILES = {
                                    "0c90c215cd2ad22200332b303fabe08e1533fcebfd294c4b2453c6dcf9d30441",
                                    "/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.plist", 0o644),
     "l8files.dylib": (BUNDLE / "runtime/l8files.dylib",
-                       "75c4802616af54163290a931675c57e60864bf46a187a82d286fcd46705decc8",
+                       "31808341fd2cb938874817c738b9ea6e8a322effd6c254e33d3f73dbaf316efa",
                        "/mnt2/jb/usr/lib/TweakInject/l8files.dylib", 0o755),
     "l8files.plist": (BUNDLE / "runtime/l8files.plist",
-                       "9d651028ca8675d72938ea255cda9c6c4c0db5ff1466a272e6f64d07b7eecf79",
+                       "3a2f210daf089b3b9f06afc5dc0449462120190db108c70bf230793dd2f3a0b0",
                        "/mnt2/jb/usr/lib/TweakInject/l8files.plist", 0o644),
 }
 XR_RUNTIME_UPGRADABLE = {
     "pfwatch": {"d020cbe017d51ebb4150e72ea303cf980b506d283b80886ed36e8f3f1a19d770"},
     "pfruntimeprobe": {"0b3288b7a612a57b83235560acfea0e9ef9312357b349c11169397828e454948"},
+    "l8files.dylib": {
+        "75c4802616af54163290a931675c57e60864bf46a187a82d286fcd46705decc8",
+        "af2674e4cca7e1ebcf43763c5fb04d3c4befcbbf8c09f54d03adbd305b1135a1",
+        "1511fe6b5e8b150ee7db61858ed50409bfee2b5d0a4d7c1c992cd74ca47a5b12",
+    },
+    "l8files.plist": {
+        "9d651028ca8675d72938ea255cda9c6c4c0db5ff1466a272e6f64d07b7eecf79",
+        "48d45fa7f1baa77433fb97605ae1ac6a6f8b2b6869eb2e1f8761f9cf697ed3ed",
+        "77d1719cfb2a6758528fb11a7682e7a9d4e95bd4e444e2ae08b845f76426be2c",
+    },
 }
 TARGETS = {
     "securityd": ("/mnt1/usr/libexec/securityd",
@@ -481,7 +491,7 @@ def offline_preflight() -> dict[str, bytes]:
         "l8localauth-passcode.plist": {"Bundles": ["com.apple.Foundation"]},
         "l8springboard.plist": {"Executables": ["SpringBoard"]},
         "xra1n-passcode-auth.plist": {"Executables": ["Preferences"]},
-        "l8files.plist": {"Executables": ["fileproviderd", "LocalStorageFileProvider"]},
+        "l8files.plist": {"Executables": ["fileproviderd", "LocalStorageFileProvider", "PhotosFileProvider", "bird", "com.apple.CloudDocs.iCloudDriveFileProvider"]},
     }
     for name, filter_body in expected_filters.items():
         if plistlib.loads(patches[name]) != {"Filter": filter_body}:

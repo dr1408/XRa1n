@@ -1,6 +1,7 @@
 """Offline checks for the normal-boot finalizer; never opens SSH."""
 
 import importlib.util
+import shutil
 import subprocess
 import sys
 import unittest
@@ -20,6 +21,27 @@ class FinalizerTests(unittest.TestCase):
             ROOT / "install-bundle/iphone11,8-22H390"))
         self.assertEqual(finalizer.hashlib.sha256(finalizer.PREF_DEB.read_bytes()).hexdigest(),
                          finalizer.PREF_DEB_SHA)
+
+    def test_preferenceloader_package_identity_and_payload(self):
+        if not shutil.which("dpkg-deb"):
+            self.skipTest("dpkg-deb is not available on this host")
+        lines = subprocess.check_output([
+            "dpkg-deb", "-f", str(finalizer.PREF_DEB),
+            "Package", "Version", "Architecture", "Provides", "Conflicts", "Replaces",
+        ], text=True).splitlines()
+        fields = dict(line.split(": ", 1) for line in lines)
+        self.assertEqual([fields[name] for name in ("Package", "Version", "Architecture")],
+                         ["com.tune.preferenceloader", "2.3.3-14", "iphoneos-arm64"])
+        self.assertTrue(all("preferenceloader" in fields[name]
+                            for name in ("Provides", "Conflicts", "Replaces")))
+        import tempfile
+        with tempfile.TemporaryDirectory() as temporary:
+            subprocess.run(["dpkg-deb", "-x", str(finalizer.PREF_DEB), temporary], check=True)
+            source = Path(temporary) / "var/jb/Library/MobileSubstrate/DynamicLibraries"
+            self.assertEqual(finalizer.hashlib.sha256((source / "PreferenceLoader.dylib").read_bytes()).hexdigest(),
+                             finalizer.PREF_PAYLOAD_SHA)
+            self.assertEqual(finalizer.hashlib.sha256((source / "PreferenceLoader.plist").read_bytes()).hexdigest(),
+                             finalizer.PREF_PLIST_SHA)
 
     def test_newterm_helpers_are_pinned(self):
         bundle = ROOT / "install-bundle/iphone11,8-22H390"
@@ -42,7 +64,11 @@ class FinalizerTests(unittest.TestCase):
                     self.assertEqual(finalizer.main(), 0)
                     script = mocked.call_args.kwargs["input"]
                 self.assertEqual(real_run(["/bin/sh", "-n"], input=script).returncode, 0)
-                self.assertIn(b"preferenceloader_2.3.3_iphoneos-arm64.deb", script)
+                self.assertIn(b"PreferenceLoader_2.3.3-14_rootless_arm64.deb", script)
+                self.assertIn(b"com.tune.preferenceloader", script)
+                self.assertIn(b"2.3.3-14 install ok installed", script)
+                self.assertIn(b"pref_old_signed_sha=", script)
+                self.assertIn(b"unknown ElleKit PreferenceLoader dylib", script)
                 self.assertIn(b"pref_target=/var/jb/usr/lib/TweakInject", script)
                 self.assertIn(b'pref_dst_dylib="$pref_target/PreferenceLoader.dylib"', script)
                 self.assertIn(f"sileo_sha={finalizer.SILEO_BINARY_SHA256}".encode(), script)

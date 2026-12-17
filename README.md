@@ -80,7 +80,7 @@ at the following repository paths:
 | `kernelcache.patched-0x891-full-aks.im4p` | `6d8e8a0a3ed455df63057180aca4f745ec5d77cff2feb32609a8f3228352df51` |
 | `RestoreRamDisk.patched.im4p` | `73d8aadd30f8c94e4920282b1b707c6b371b83a7aca7b057d660dfe88eb3a029` |
 | `RestoreRamDisk.sshrd.im4p` | `5a5157f25fd18b37834749e5e3d087bfd2d196b4e95364e848eec8cdde421226` |
-| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `9149c61b9f56117d52412f0b2baeb359d685eebd6a82dd34f633242b2b529a7b` |
+| `dist/install-bundle-iphone11.8-22H390.tar.gz` | `1ec97553664a658366608323c6df28a89b49c9359cb1afa0f451bdc666aa25be` |
 
 Check the bundled host tools before using the device:
 
@@ -104,6 +104,10 @@ USBLiter8-pwned DFU. **No serial hardware is needed for the default commands:**
    python3 tools/xra1n-finalize.py --apply
    python3 tools/xra1n-finalize.py --check
    ```
+
+   The finalizer installs the bundled rootless tunecc PreferenceLoader
+   `2.3.3-14` (including upgrades from the reviewed earlier package) and
+   verifies its ElleKit copy. PreferenceLoader is not installed by SSHRD.
 
 If you have DCSD serial capture connected, add `--serial` to the three boot
 commands instead:

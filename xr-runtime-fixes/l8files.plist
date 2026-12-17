@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>Filter</key><dict><key>Executables</key>
-<array><string>fileproviderd</string><string>LocalStorageFileProvider</string></array>
+<array><string>fileproviderd</string><string>LocalStorageFileProvider</string><string>PhotosFileProvider</string><string>bird</string><string>com.apple.CloudDocs.iCloudDriveFileProvider</string></array>
 </dict></dict></plist>

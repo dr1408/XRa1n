@@ -184,8 +184,14 @@ class SSHRDInstallerTests(unittest.TestCase):
             "pfruntimeprobe": ("/mnt1/usr/local/bin/pfruntimeprobe", 0o755),
             "l8persona.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8persona.dylib", 0o755),
             "l8persona.plist": ("/mnt2/jb/usr/lib/TweakInject/l8persona.plist", 0o644),
-            "l8localauth.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8localauth.dylib", 0o755),
-            "l8localauth.plist": ("/mnt2/jb/usr/lib/TweakInject/l8localauth.plist", 0o644),
+            "l8localauth-vpn.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.dylib", 0o755),
+            "l8localauth-vpn.plist": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.plist", 0o644),
+            "l8localauth-passcode.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.dylib", 0o755),
+            "l8localauth-passcode.plist": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.plist", 0o644),
+            "l8springboard.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8springboard.dylib", 0o755),
+            "l8springboard.plist": ("/mnt2/jb/usr/lib/TweakInject/l8springboard.plist", 0o644),
+            "xra1n-passcode-auth.dylib": ("/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.dylib", 0o755),
+            "xra1n-passcode-auth.plist": ("/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.plist", 0o644),
             "l8files.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8files.dylib", 0o755),
             "l8files.plist": ("/mnt2/jb/usr/lib/TweakInject/l8files.plist", 0o644),
         }
@@ -198,13 +204,70 @@ class SSHRDInstallerTests(unittest.TestCase):
             {"Filter": {"Executables": ["installd", "installcoordinationd"]}},
         )
         self.assertEqual(
-            plistlib.loads(installer.XR_RUNTIME_FILES["l8localauth.plist"][0].read_bytes()),
+            plistlib.loads(installer.XR_RUNTIME_FILES["l8localauth-vpn.plist"][0].read_bytes()),
             {"Filter": {"Executables": ["nehelper"]}},
         )
         self.assertEqual(
             plistlib.loads(installer.XR_RUNTIME_FILES["l8files.plist"][0].read_bytes()),
-            {"Filter": {"Executables": ["fileproviderd", "LocalStorageFileProvider"]}},
+            {"Filter": {"Executables": ["fileproviderd", "LocalStorageFileProvider", "PhotosFileProvider", "bird", "com.apple.CloudDocs.iCloudDriveFileProvider"]}},
         )
+        for name in ("l8files.dylib", "l8files.plist"):
+            previous = installer.XR_RUNTIME_UPGRADABLE[name]
+            self.assertEqual(len(previous), 3)
+            self.assertNotIn(installer.XR_RUNTIME_FILES[name][1], previous)
+
+    def test_xr_runtime_accepts_fresh_reviewed_upgrade_and_repeat_only(self) -> None:
+        name = "l8files.dylib"
+        target = "/mnt2/jb/usr/lib/TweakInject/l8files.dylib"
+        new = b"current reviewed payload"
+        old = b"previous reviewed payload"
+
+        class USB:
+            def __init__(self, value):
+                self.value = value
+
+            def script(self, _):
+                return "ABSENT\n" if self.value is None else "FILE\n"
+
+            def read(self, _):
+                return self.value
+
+            def call(self, _):
+                return SimpleNamespace(stdout=b"0:0:755\n")
+
+        with patch.object(installer, "XR_RUNTIME_FILES", {
+            name: (Path("/fixture/l8files.dylib"), installer.digest(new), target, 0o755),
+        }), patch.object(installer, "XR_RUNTIME_UPGRADABLE", {
+            name: {installer.digest(old)},
+        }), patch.object(installer, "_write_xr_runtime_fixes") as write, \
+                patch.object(installer, "ensure_persona_marker"), \
+                patch.object(installer, "ensure_localauth_marker"), \
+                patch.object(installer, "ensure_passcode_marker"), \
+                patch.object(installer, "ensure_files_marker"):
+            for value, writes in ((None, 1), (old, 1), (new, 0)):
+                with self.subTest(value=value):
+                    write.reset_mock()
+                    installer.install_xr_runtime_fixes(USB(value), "test-ticket", {name: new})
+                    self.assertEqual(write.call_count, writes)
+            with self.assertRaisesRegex(RuntimeError, "refusing unknown XR runtime pre-image"):
+                installer.install_xr_runtime_fixes(USB(b"unknown"), "test-ticket", {name: new})
+
+    def test_release_archive_matches_manifest_and_pinned_hash(self) -> None:
+        archive = installer.BUNDLE_ARCHIVE
+        self.assertEqual(installer.digest(archive.read_bytes()), installer.BUNDLE_ARCHIVE_SHA256)
+        with tarfile.open(archive, "r:gz") as tar:
+            members = tar.getmembers()
+            prefix = "install-bundle/iphone11,8-22H390/"
+            manifest = installer._bundle_manifest(tar.extractfile(prefix + "SHA256SUMS").read())
+            self.assertEqual({member.name for member in members},
+                             {prefix + "SHA256SUMS", *(prefix + name for name in manifest)})
+            self.assertIn("userland/SHA256SUMS", manifest)
+            self.assertIn("finalize/PreferenceLoader_2.3.3-14_rootless_arm64.deb", manifest)
+            self.assertNotIn("finalize/preferenceloader_2.3.3_iphoneos-arm64.deb", manifest)
+            for name in ("runtime/l8files.dylib", "runtime/l8files.plist",
+                         "finalize/PreferenceLoader_2.3.3-14_rootless_arm64.deb"):
+                self.assertEqual(installer.digest(tar.extractfile(prefix + name).read()),
+                                 manifest[name])
 
     def test_files_marker_is_scoped_and_does_not_restart_services(self) -> None:
         class USB:

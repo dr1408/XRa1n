@@ -43,14 +43,22 @@ iPhone11,8 / 22H390:
   `nehelper`; its supporting `l8springboard.dylib` is restricted to
   `SpringBoard`, and `xra1n-passcode-auth.dylib` is restricted to
   `Preferences`.
-- `l8files.dylib` plus its filter plist: XR-scoped LocalStorage persona
-  compatibility, injected only into `fileproviderd` and
-  `LocalStorageFileProvider`. The tested arm64/arm64e build and plist are pinned
-  in the install bundle and SSHRD installer. The installer provisions the
+- `l8files.dylib` plus its filter plist: XR-scoped FileProvider persona
+  compatibility, injected only into `fileproviderd`,
+  `LocalStorageFileProvider`, `PhotosFileProvider`, `bird`, and
+  `com.apple.CloudDocs.iCloudDriveFileProvider`. The descriptor
+  exception covers LocalStorage, PhotosFileProvider, and
+  `com.apple.CloudDocs.iCloudDriveFileProvider`; other descriptors use the
+  native verdict. Photos limited-library selection and iCloud Drive browsing
+  were validated on the XR after loading the matching extension process;
+  provider registration alone was insufficient. The tested build and filter
+  plist are pinned in the install bundle and SSHRD installer. The installer
+  provisions the
   root-owned `/var/jb/.xra1n-files` marker (mode 0600), but does not enable
   lhook or restart any running process. After lhook is enabled in normal boot,
   existing fileprovider processes need a separate restart to load the tweak.
-  This process-local fix does not provide a real kernel persona or iCloud Drive.
+  This process-local fix does not provide a real kernel persona or guarantee
+  every iCloud Drive operation.
 - PhotoForce: `pfruntimeprobe` and `pfwatch`. This is not a dylib; the ad-hoc-signed
   watcher applies a runtime PosterFoundation cache repair to every PosterBoard
   process. Its resolver accepts both observed adjacent-global layouts while
