@@ -12,7 +12,7 @@ die() {
     exit 1
 }
 
-HOST_DIR=${XRA1N_TOOLS_DIR:-"$ROOT/tools/host/linux-aarch64"}
+HOST_DIR=${XRA1N_TOOLS_DIR:-"$ROOT/tools/host/linux-$(uname -m)"}
 if [[ -d "$HOST_DIR" ]]; then
     python3 "$ROOT/host_tools.py" --check >/dev/null || die "host-tool bundle verification failed"
     HOST_DIR=$(cd "$HOST_DIR" && pwd)

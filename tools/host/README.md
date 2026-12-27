@@ -1,4 +1,18 @@
-# Linux/aarch64 host tools
+# Linux host tools
+
+Two pinned bundles are provided and selected by `uname -m`:
+
+- `linux-aarch64/`: the hardware-tested bundle described below.
+- `linux-x86_64/`: static musl builds for SteamOS and other x86-64 hosts, with
+  no shared-library dependencies. Not yet validated against a device.
+
+Rebuild the x86-64 bundle with `tools/host/build-linux-x86_64.sh`, then update
+the x86-64 hashes in `host_tools.py` from the generated `SHA256SUMS`. The
+binaries read system CA certificates from
+`/etc/ssl/certs/ca-certificates.crt`. PyUSB is still required for
+`usbliter8ctl`.
+
+## Linux/aarch64
 
 XRa1n was developed and hardware-tested on Kali NetHunter Linux/aarch64.
 The bundled host tools were collected from the RBIS environment used for

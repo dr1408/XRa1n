@@ -52,6 +52,9 @@ usbliter8 firmware. Use it to put the XR into pwned DFU before each tethered
 boot stage. **DCSD serial capture is optional**; it requires a separate serial
 setup, such as the Pico B4 Ultra used during development.
 
+An x86-64 bundle is also provided for hosts such as the Steam Deck; it has not
+yet been validated against a device.
+
 XRa1n was built and tested on **Kali NetHunter Linux ARM64**. The bundled
 Linux/aarch64 host tools came from the RBIS environment used for testing. They
 are not binaries for macOS or x86-64 Linux. Another host needs compatible

@@ -13,8 +13,8 @@ Target: iPhone11,8 (`n841ap`), iOS 18.7.12 (`22H390`), CPID `0x8020`.
 - `kernelcache.patched-0x891-full-aks.im4p` and
   `RestoreRamDisk.patched.im4p` at the repository top level. Their SHA-256
   values are pinned by `prepare_erase_cfw.py`.
-- The pinned Linux/aarch64 tools and Apple TSS CA bundle under
-  `tools/host/linux-aarch64/`. Verify them with `python3 host_tools.py --check`.
+- The pinned Linux tools and Apple TSS CA bundle under
+  `tools/host/linux-aarch64/` or `tools/host/linux-x86_64/`. Verify them with `python3 host_tools.py --check`.
   `XRA1N_TOOLS_DIR` can relocate the same hash-checked bundle; no
   `/picotool` directory is needed. See `tools/host/README.md` for the
   remaining system prerequisites.
