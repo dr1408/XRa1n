@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transactional, hash-locked XR 22H374/22H390 strict Liter8 kernel patcher."""
+"""Transactional, hash-locked XR 22H390 strict Liter8 kernel patcher."""
 
 from __future__ import annotations
 
@@ -12,14 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-# Every one of the 143 patch records below was re-verified byte-for-byte
-# against the 22H390 (iOS 18.7.12) kernelcache: all 143 pre-images matched at
-# their existing 22H374 file offsets with zero changes, so one patch plan
-# covers both builds. Accept either pristine kernel's SHA-256.
-KERNEL_SHA256 = (
-    "8aa487693fbb11d9a1880159f99278dbd140bf212ad96af30067da439a301561",  # 22H374 / 18.7.10
-    "c047282abca0b38c4eb4d370355a274d7454ed392a1f1ef98e4b34081c5a2249",  # 22H390 / 18.7.12
-)
+KERNEL_SHA256 = "c047282abca0b38c4eb4d370355a274d7454ed392a1f1ef98e4b34081c5a2249"
 
 NOP = 0xD503201F
 MOV_W0_ZERO = 0x52800000
@@ -288,7 +281,7 @@ PATCHES: tuple[Patch, ...] = (
     Patch("kernel.sep.set-power-state.gate-2", "sep-aks", 0x0228F330, 0xB4001820, NOP, "Bypass second SEP power-state failure gate"),
     Patch("kernel.sep.prng-reseed.gate", "sep-aks", 0x022398E8, 0x350004A0, NOP, "Bypass SEP PRNG reseed failure gate"),
 
-    # APFS content-protection bypass, verified against XR 22H374 in IDA.
+    # APFS content-protection bypass, verified against XR 22H390 in IDA.
     # Force apfs_is_valid_class to return true for every caller.
     Patch("kernel.apfs.is-valid-class.result", "apfs", 0x02EE5E98, 0xD503237F, 0x52800020, "Force apfs_is_valid_class to return true"),
     Patch("kernel.apfs.is-valid-class.return", "apfs", 0x02EE5E9C, 0xD10183FF, RET, "Early return from apfs_is_valid_class"),
@@ -355,7 +348,7 @@ PATCHES: tuple[Patch, ...] = (
     ),
 
     # Seatbelt task-port policy callbacks, resolved directly from the XR
-    # 22H374 Sandbox mac_policy_ops table. Slots 97/98 are the flavor-aware
+    # 22H390 Sandbox mac_policy_ops table. Slots 97/98 are the flavor-aware
     # expose/get checks and slot 157 is proc_check_debug. These callbacks are
     # indirect branch targets, so retain a BTI C landing pad rather than using
     # the older two-word filesystem-hook stub above.
@@ -365,12 +358,12 @@ PATCHES: tuple[Patch, ...] = (
 
     # XNU's task_conversion_eval_internal has an inline Developer Mode byte
     # check that is independent of the exported developer_mode_state accessor
-    # patched above. On XR 22H374, IDA shows the compare at VA
+    # patched above. On XR 22H390, IDA shows the compare at VA
     # 0xFFFFFFF007E622D8 followed by B.EQ to the existing zero-result path.
     # This is the early out-trans control-port gate: changing only the compare
     # to CMP XZR,XZR takes that existing success edge while retaining the
     # preceding task_require/null checks and the later platform/corpse checks.
-    # Exact stock word verified in IDA and the hash-locked 22H374 kernel.
+    # Exact stock word verified in IDA and the hash-locked 22H390 kernel.
     Patch(
         "kernel.task-access.control-out-trans",
         "task-access",
@@ -414,7 +407,7 @@ PATCHES: tuple[Patch, ...] = (
 
     # Runtime code-modification support, reintroduced as a standalone kernel
     # capability rather than as part of the reverted CommCenter experiment.
-    # XR 22H374 stores the PPL allow-invalid byte separately at pmap + 0xc2,
+    # XR 22H390 stores the PPL allow-invalid byte separately at pmap + 0xc2,
     # so only that byte store changes and the pmap reference count is untouched.
     Patch("kernel.codesign.ppl-allow-invalid", "codesign-runtime", 0x01604D6C, 0x39030A7F, 0x39030A68, "Initialise every pmap with its PPL allow-invalid byte set"),
     # Rewritten executable pages take vm_fault_enter's existing cs_bypass path.
@@ -510,11 +503,11 @@ def sha256(data: bytes) -> str:
 def resolve(source: Path) -> tuple[bytearray, list[dict[str, object]]]:
     data = bytearray(source.read_bytes())
     actual = sha256(data)
-    if actual not in KERNEL_SHA256:
+    if actual != KERNEL_SHA256:
         raise SystemExit(
             "[!] pristine kernel SHA-256 mismatch\n"
-            f"    expected one of {', '.join(KERNEL_SHA256)}\n"
-            f"    got             {actual}"
+            f"    expected {KERNEL_SHA256}\n"
+            f"    got      {actual}"
         )
 
     selected: tuple[Patch | BlobPatch, ...] = (*PATCHES, *BLOB_PATCHES)
@@ -562,7 +555,7 @@ def resolve(source: Path) -> tuple[bytearray, list[dict[str, object]]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("kernel", type=Path, help="pristine decompressed XR 22H374 kernelcache")
+    parser.add_argument("kernel", type=Path, help="pristine decompressed XR 22H390 kernelcache")
     parser.add_argument("output", type=Path, nargs="?", default=Path("kernelcache.patched"))
     parser.add_argument("--check", action="store_true", help="validate without writing")
     parser.add_argument(

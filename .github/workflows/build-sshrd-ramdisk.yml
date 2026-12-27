@@ -10,7 +10,7 @@ on:
       build:
         description: iOS build
         required: true
-        default: 22H374
+        default: 22H390
       identity:
         description: Restore identity containing RestoreRamDisk
         required: true

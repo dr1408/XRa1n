@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The constructor repeats this process check and the runtime fallback is
+	     additionally gated by a root-owned marker. -->
+	<key>Filter</key>
+	<dict>
+		<key>Executables</key>
+		<array>
+			<string>Preferences</string>
+		</array>
+	</dict>
+</dict>
+</plist>

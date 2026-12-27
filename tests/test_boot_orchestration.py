@@ -316,13 +316,13 @@ class BootStageTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     boot_stage.selected_ticket(fixture)
                 marker.write_text(json.dumps({
-                    "profileID": "iphone11,8-n841ap-22H374",
+                    "profileID": "iphone11,8-n841ap-22H390",
                     "ticketSha384": "0" * 96,
                 }))
                 with self.assertRaises(RuntimeError):
                     boot_stage.selected_ticket(fixture)
                 marker.write_text(json.dumps({
-                    "profileID": "iphone11,8-n841ap-22H374",
+                    "profileID": "iphone11,8-n841ap-22H390",
                     "ticketSha384": hashlib.sha384(fixture.read_bytes()).hexdigest().upper(),
                 }))
                 self.assertEqual(boot_stage.selected_ticket(fixture), fixture.resolve())

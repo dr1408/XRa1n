@@ -27,9 +27,9 @@ from boot_stage import selected_ticket
 from host_tools import configure as configure_host_tools, tool as host_tool
 
 ROOT = Path(__file__).resolve().parent
-BUNDLE = ROOT / "install-bundle/iphone11,8-22H374"
-BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H374.tar.gz"
-BUNDLE_ARCHIVE_SHA256 = "bc4ce4585c9b04faafd07996143e6b0f6fa099738727eded5cce984f33b577c2"
+BUNDLE = ROOT / "install-bundle/iphone11,8-22H390"
+BUNDLE_ARCHIVE = ROOT / "dist/install-bundle-iphone11.8-22H390.tar.gz"
+BUNDLE_ARCHIVE_SHA256 = "1ec97553664a658366608323c6df28a89b49c9359cb1afa0f451bdc666aa25be"
 ARCHIVE = BUNDLE / "bootstrap/bootstrap_1900.tar.zst"
 ARTIFACTS = BUNDLE / "userland"
 USBMUXD = host_tool("usbmuxd")
@@ -47,7 +47,7 @@ COMMCENTER_ARTIFACT = BUNDLE / "commcenter/CommCenter"
 COMMCENTER_RECORDS = BUNDLE / "commcenter/patch-records.json"
 GUARDED_HOOK_ROOT = BUNDLE / "tweaks"
 JBBOOT_ARTIFACT = BUNDLE / "jbboot/xra1n-jbboot"
-JBBOOT_SHA256 = "d914b4757e618b45740030176599716bde9c8e8fbea14b357f93c7c146de0561"
+JBBOOT_SHA256 = "63fb2139221dbb1ecd1d96e267e0b94f52962bfe8d008503a68e81c281e455f7"
 JBBOOT_UPGRADABLE_SHA256 = {
     "c82fa988cd501eb007aab668f20b8f320ab66e052187ebb48896c97915198d5b",
     "8d6f719206c8245b9ce1364fec0877b6503aa5f1c2dc803c7288badda714e1bb",
@@ -56,7 +56,7 @@ JBBOOT_UPGRADABLE_SHA256 = {
 }
 JBBOOT_PATH = "/mnt1/usr/local/bin/xra1n-jbboot"
 SILEO_ARTIFACT = BUNDLE / "apps/Sileo.app.tar.gz"
-SILEO_ARCHIVE_SHA256 = "648acf1e4230ca7c962394f2c652519e737b8041b27a4a8d92bb03d60db33b99"
+SILEO_ARCHIVE_SHA256 = "783aa35b72afdda2242f506383cb1d1fcdcd40ba58664bca99e4117229eee890"
 SILEO_BINARY_SHA256 = "b26abe6bd2cb4557dbcc381d2f8300cc21fc84cca1714e7671b5988e0d2e2cc3"
 SILEO_HELPER_SHA256 = "b108b9381bba5f0e503bcf8e8c17d8f8947c97529345b98b171fef2bde7e5f2a"
 SILEO_PATH = "/mnt1/Applications/Sileo.app"
@@ -98,7 +98,7 @@ PAIR_FILES = {
     "pair-lockdownd": (ARTIFACTS / "pairing/lockdownd", "747124d325ddac9d81b5722603b5cb361e57582dfc08cb1f9631efb3f1ee4c2d"),
     "pair-coreauthd": (PAIR_ROOT / "coreauthd.xra1n", "02de51020a8a9d0509983088226cfc59bc4db04c73479a7eb14fbc8ed1f5ca1e"),
     "xra1n-pair.dylib": (PAIR_ROOT / "xra1n-pair.dylib", "8f05b10601a2416c78fbf0f95d2a3b3e34c691cc3ee6647ed1a909041791bf1b"),
-    "xra1n-coreauth.dylib": (PAIR_ROOT / "xra1n-coreauth.dylib", "9699c1e76949e29e3c0db5928685201b46b0c1064a416951031ca892f6f74e63"),
+    "xra1n-coreauth.dylib": (PAIR_ROOT / "xra1n-coreauth.dylib", "06fb9279db04e8da9f9bc739ac52a85bcf4e211d9d794b955ef5ede3c77733fc"),
 }
 LAUNCHD_HOOK_FILES = {
     "launchd": (BUNDLE / "launchd/launchd", "641583bb8eb5f274bc31a502552bcb3b46990ffaeb0892c053f25ec583450807"),
@@ -120,16 +120,20 @@ ICON_HELPER_FILES = {
                    "a29451a70697fd5c9cbd93e7a717ea93f5c7c49ff5422f7f5e52550aad455550",
                    "/mnt2/jb/usr/bin/sbextissue", 0o755),
 }
-WIFI_FILES = {
-    "wifid": (BUNDLE / "userland/wifi/wifid",
-              "8c935c98ccca9e64c0e875b2fa58b19d0881e287790a544a50a26d14c8e472e3",
-              "/mnt1/usr/sbin/wifid", 0o755),
-    "wifi-keychain-shim.dylib": (
-        BUNDLE / "userland/wifi/wifi-keychain-shim.dylib",
-        "6176dcb7832c17a42c58ee8b8c58a0acc3b4ff2dadc1316928508ee7c536260f",
-        "/mnt2/jb/usr/lib/wifi-keychain-shim.dylib", 0o755),
+KEYCHAIN_FILE = (
+    BUNDLE / "runtime/l8keychain.dylib",
+    "c2ef764a05802f3aa4a97db91bbce2afa2f4f49d81f4cfba206b5a5f748ba7c1",
+    "/mnt1/usr/lib/l8keychain.dylib", 0o755,
+)
+KEYCHAIN_ACCEPTED = {
+    KEYCHAIN_FILE[1],
+    "a2b9e092b9f195b13cf28cec2405a0a926e48c4886360ad6530451387e91fd9f",
+    "4fc7cbce5c5aad691fe7146eef1dda25606fa788ce28338c6f00b0811fec97b5",
 }
-WIFID_PRISTINE_SHA256 = "e982be216989321f4f82d2fc0bf1bd69b69745cba5c92106fd7b8f70a29bd8b4"
+KEYCHAIN_MARKER = "/mnt1/usr/lib/.xra1n-keychain"
+KEYCHAIN_MARKER_DATA = "/mnt2/root/Library/.xra1n-keychain"
+KEYCHAIN_MASTER = "/mnt2/Keychains/xra1n-keychain.master"
+KEYCHAIN_SIDECAR = "/mnt2/Keychains/xra1n-keychain-blobs"
 XR_RUNTIME_FILES = {
     "pfwatch": (BUNDLE / "runtime/pfwatch",
                 "b4e460dd2aa6af4b181f1606bb00cb6a3162fef3da9b763727d34ba3cd81b822",
@@ -143,24 +147,54 @@ XR_RUNTIME_FILES = {
     "l8persona.plist": (BUNDLE / "runtime/l8persona.plist",
                         "4250dc6ed4935a8a7105e7d1f35adf75008a288f5898e1528ec1225101684173",
                         "/mnt2/jb/usr/lib/TweakInject/l8persona.plist", 0o644),
-    "l8localauth.dylib": (BUNDLE / "runtime/l8localauth.dylib",
-                          "a208623578cce5c12041200a736949c7bc1dfcf782209835515993157d658113",
-                          "/mnt2/jb/usr/lib/TweakInject/l8localauth.dylib", 0o755),
-    "l8localauth.plist": (BUNDLE / "runtime/l8localauth.plist",
-                          "d77ac9bd85af38d8e01174496dec7ee9fc97f61fe57eb7b387f5ca13d7fb0d0e",
-                          "/mnt2/jb/usr/lib/TweakInject/l8localauth.plist", 0o644),
+    "l8localauth-vpn.dylib": (BUNDLE / "runtime/l8localauth-vpn.dylib",
+                              "74f1acc4bb1ab9bd3f893be51ee80873790bcd762b64b9456952e4998928f2ba",
+                              "/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.dylib", 0o755),
+    "l8localauth-vpn.plist": (BUNDLE / "runtime/l8localauth-vpn.plist",
+                              "d77ac9bd85af38d8e01174496dec7ee9fc97f61fe57eb7b387f5ca13d7fb0d0e",
+                              "/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.plist", 0o644),
+    "l8localauth-passcode.dylib": (BUNDLE / "runtime/l8localauth-passcode.dylib",
+                                    "a5ab96af094cfd988a976fd83241515bb93d84f26ad5519af313e6509bb4e6a1",
+                                    "/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.dylib", 0o755),
+    "l8localauth-passcode.plist": (BUNDLE / "runtime/l8localauth-passcode.plist",
+                                    "a750785604741b2d59fd2708bd79b92674778bd937cdb2f64cf3884628d9ef2a",
+                                    "/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.plist", 0o644),
+    "l8springboard.dylib": (BUNDLE / "runtime/l8springboard.dylib",
+                             "a732d46075a5fd5dcda1dcc24c1b4a8a8ed150f203f585023b0fd7a214c9f51c",
+                             "/mnt2/jb/usr/lib/TweakInject/l8springboard.dylib", 0o755),
+    "l8springboard.plist": (BUNDLE / "runtime/l8springboard.plist",
+                             "af0dbd6f2a490588ed33c2d492a615940f60b5ea6da066f7e99ba2661f640445",
+                             "/mnt2/jb/usr/lib/TweakInject/l8springboard.plist", 0o644),
+    "xra1n-passcode-auth.dylib": (BUNDLE / "runtime/xra1n-passcode-auth.dylib",
+                                   "d383645f2b7a93b6734afed456e788c40fa01cd4a51853e61fb9830cc6580a79",
+                                   "/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.dylib", 0o755),
+    "xra1n-passcode-auth.plist": (BUNDLE / "runtime/xra1n-passcode-auth.plist",
+                                   "0c90c215cd2ad22200332b303fabe08e1533fcebfd294c4b2453c6dcf9d30441",
+                                   "/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.plist", 0o644),
     "l8files.dylib": (BUNDLE / "runtime/l8files.dylib",
-                       "f97a68c9c376bb4c214c79aa64dc376591e9a2d7c17e455f326bdfa525c6136e",
+                       "31808341fd2cb938874817c738b9ea6e8a322effd6c254e33d3f73dbaf316efa",
                        "/mnt2/jb/usr/lib/TweakInject/l8files.dylib", 0o755),
     "l8files.plist": (BUNDLE / "runtime/l8files.plist",
-                       "9d651028ca8675d72938ea255cda9c6c4c0db5ff1466a272e6f64d07b7eecf79",
+                       "3a2f210daf089b3b9f06afc5dc0449462120190db108c70bf230793dd2f3a0b0",
                        "/mnt2/jb/usr/lib/TweakInject/l8files.plist", 0o644),
 }
 XR_RUNTIME_UPGRADABLE = {
     "pfwatch": {"d020cbe017d51ebb4150e72ea303cf980b506d283b80886ed36e8f3f1a19d770"},
     "pfruntimeprobe": {"0b3288b7a612a57b83235560acfea0e9ef9312357b349c11169397828e454948"},
+    "l8files.dylib": {
+        "75c4802616af54163290a931675c57e60864bf46a187a82d286fcd46705decc8",
+        "af2674e4cca7e1ebcf43763c5fb04d3c4befcbbf8c09f54d03adbd305b1135a1",
+        "1511fe6b5e8b150ee7db61858ed50409bfee2b5d0a4d7c1c992cd74ca47a5b12",
+    },
+    "l8files.plist": {
+        "9d651028ca8675d72938ea255cda9c6c4c0db5ff1466a272e6f64d07b7eecf79",
+        "48d45fa7f1baa77433fb97605ae1ac6a6f8b2b6869eb2e1f8761f9cf697ed3ed",
+        "77d1719cfb2a6758528fb11a7682e7a9d4e95bd4e444e2ae08b845f76426be2c",
+    },
 }
 TARGETS = {
+    "securityd": ("/mnt1/usr/libexec/securityd",
+                   "8033ff23ad607b52fc2d952c9019642f885f4b1f20d25d69d92b4b7511e5eacf"),
     "coreauthd": ("/mnt1/System/Library/Frameworks/LocalAuthentication.framework/Support/coreauthd",
                   "d479cb7f9de2531e85c5af0edd7d91ed9f4a29fea7e192565f7754f1440b22d7"),
     "ctkd": ("/mnt1/System/Library/Frameworks/CryptoTokenKit.framework/ctkd",
@@ -347,6 +381,7 @@ def offline_preflight() -> dict[str, bytes]:
         parts = line.split()
         if len(parts) == 2:
             sums[parts[1].removeprefix("./")] = parts[0]
+    bundle_sums = _bundle_manifest((BUNDLE / "SHA256SUMS").read_bytes())
     patches: dict[str, bytes] = {}
     for name, (_, pristine_hash) in TARGETS.items():
         pristine = BUNDLE / "stock" / name
@@ -435,15 +470,14 @@ def offline_preflight() -> dict[str, bytes]:
             raise RuntimeError(f"icon-helper artifact hash mismatch: {name}")
         patches[name] = data
         extra_paths.append(str(path))
-    for name, (path, expected, _, _) in WIFI_FILES.items():
-        data = path.read_bytes()
-        if digest(data) != expected:
-            raise RuntimeError(f"Wi-Fi artifact hash mismatch: {name}")
-        manifest_name = f"wifi/{name}"
-        if sums.get(manifest_name) != expected:
-            raise RuntimeError(f"Wi-Fi artifact manifest mismatch: {name}")
-        patches[name] = data
-        extra_paths.append(str(path))
+    keychain_path, keychain_expected, _, _ = KEYCHAIN_FILE
+    keychain = keychain_path.read_bytes()
+    if digest(keychain) != keychain_expected:
+        raise RuntimeError("l8keychain artifact hash mismatch")
+    if bundle_sums.get("runtime/l8keychain.dylib") != keychain_expected:
+        raise RuntimeError("l8keychain artifact manifest mismatch")
+    patches["l8keychain.dylib"] = keychain
+    extra_paths.append(str(keychain_path))
     for name, (path, expected, _, _) in XR_RUNTIME_FILES.items():
         data = path.read_bytes()
         if digest(data) != expected:
@@ -452,12 +486,15 @@ def offline_preflight() -> dict[str, bytes]:
         if not name.endswith(".plist"):
             extra_paths.append(str(path))
     expected_filters = {
-        "l8persona.plist": ["installd", "installcoordinationd"],
-        "l8localauth.plist": ["nehelper"],
-        "l8files.plist": ["fileproviderd", "LocalStorageFileProvider"],
+        "l8persona.plist": {"Executables": ["installd", "installcoordinationd"]},
+        "l8localauth-vpn.plist": {"Executables": ["nehelper"]},
+        "l8localauth-passcode.plist": {"Bundles": ["com.apple.Foundation"]},
+        "l8springboard.plist": {"Executables": ["SpringBoard"]},
+        "xra1n-passcode-auth.plist": {"Executables": ["Preferences"]},
+        "l8files.plist": {"Executables": ["fileproviderd", "LocalStorageFileProvider", "PhotosFileProvider", "bird", "com.apple.CloudDocs.iCloudDriveFileProvider"]},
     }
-    for name, executables in expected_filters.items():
-        if plistlib.loads(patches[name]) != {"Filter": {"Executables": executables}}:
+    for name, filter_body in expected_filters.items():
+        if plistlib.loads(patches[name]) != {"Filter": filter_body}:
             raise RuntimeError(f"XR tweak filter mismatch: {name}")
     subprocess.run([sys.executable, str(ROOT / "verify_userland_signature.py"),
                     *(str(ARTIFACTS / "daemons" / name) for name in TARGETS),
@@ -469,7 +506,7 @@ def offline_preflight() -> dict[str, bytes]:
     for tool in (USBMUXD, IPROXY, SSHPASS):
         if not tool.is_file():
             raise RuntimeError(f"missing USB/SSH tool: {tool}")
-    print("[+] offline Procursus, pairing, guarded lhook/ElleKit, icon helpers, Wi-Fi shim, PhotoForce, XR tweaks, SSH, Setup, CommCenter, jbboot and Sileo artifacts verified",
+    print("[+] offline Procursus, pairing, guarded lhook/ElleKit, icon helpers, stock Wi-Fi, PhotoForce, XR tweaks, SSH, Setup, CommCenter, jbboot and Sileo artifacts verified",
           flush=True)
     return patches
 
@@ -688,7 +725,7 @@ def install_daemons(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> N
         for name, (_, pristine_hash) in TARGETS.items():
             if digest(usb.read(f"{backup}/{name}")) != pristine_hash:
                 raise RuntimeError(f"already-patched {name} lacks a pristine on-device backup")
-        print("[+] three daemons already match a recognized final state; pristine backups verified", flush=True)
+        print("[+] daemon set already matches a recognized final state; pristine backups verified", flush=True)
         return
     if any(current[name] != pristine_hash for name, (_, pristine_hash) in TARGETS.items()):
         raise RuntimeError("daemon set is mixed or unknown; refusing to overwrite it")
@@ -697,7 +734,7 @@ def install_daemons(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> N
     # System file. No original binary is copied to the Linux host.
     for name, (target, pristine_hash) in TARGETS.items():
         if digest(usb.read(target)) != pristine_hash:
-            raise RuntimeError(f"device {name} does not match pristine 22H374; no daemon changes made")
+            raise RuntimeError(f"device {name} does not match pristine 22H390; no daemon changes made")
         backup_path = f"{backup}/{name}"
         usb.script(f"""
 set -eu
@@ -745,6 +782,65 @@ chmod 755 {q(target)}
     usb.call(f"/bin/cat > {q(record_path)}", input_data=record.encode())
     if usb.read(record_path) != record.encode():
         raise RuntimeError("on-device daemon install record mismatch")
+
+
+def install_keychain(usb: USBSSH, ticket_id: str, patches: dict[str, bytes]) -> None:
+    """Install the patched securityd companion and provision its guarded state."""
+    target = KEYCHAIN_FILE[2]
+    payload = patches["l8keychain.dylib"]
+    backup = f"/mnt2/xra1n-backup/{ticket_id}/keychain"
+    stage = f"/mnt2/xra1n-stage/{ticket_id}/keychain"
+    usb.script(f"/bin/mkdir -p {q(backup)} {q(stage)} /mnt1/usr/lib /mnt2/Keychains /mnt2/root/Library")
+
+    exists = usb.script(f"test -f {q(target)} && echo YES || true").strip() == "YES"
+    if exists:
+        current = usb.read(target)
+        current_hash = digest(current)
+        if current_hash not in KEYCHAIN_ACCEPTED:
+            raise RuntimeError(f"refusing unknown l8keychain pre-image: {current_hash}")
+        if current_hash != KEYCHAIN_FILE[1]:
+            backup_path = f"{backup}/l8keychain.dylib.before"
+            if usb.script(f"test -f {q(backup_path)} && echo YES || true").strip() != "YES":
+                usb.call(f"/bin/cat > {q(backup_path)}", input_data=current)
+    staged = f"{stage}/l8keychain.dylib"
+    usb.call(f"/bin/cat > {q(staged)}", input_data=payload)
+    usb.script(f"/bin/chown 0:0 {q(staged)}; /bin/chmod 0755 {q(staged)}")
+    usb.script(f"/bin/cat {q(staged)} > {q(target)}; /usr/sbin/chown 0:0 {q(target)}; /bin/chmod 0755 {q(target)}")
+    if digest(usb.read(target)) != KEYCHAIN_FILE[1]:
+        raise RuntimeError("installed l8keychain readback mismatch")
+
+    uid = usb.script("sed -n 's/^_securityd:[^:]*:\\([0-9][0-9]*\\):.*/\\1/p' /mnt1/private/etc/passwd | head -n 1").strip()
+    if not uid.isdigit():
+        raise RuntimeError("could not determine _securityd uid")
+    state = usb.script(f'''set -eu
+M={q(KEYCHAIN_MASTER)}
+if [ -L "$M" ]; then echo SYMLINK; exit 0; fi
+if [ -f "$M" ]; then
+  set -- $(/bin/ls -ln "$M")
+  echo "$1 $3 $5"
+else
+  echo MISSING
+fi''').strip()
+    if state == "MISSING":
+        usb.script(f'''set -eu
+/bin/dd if=/dev/urandom of={q(KEYCHAIN_MASTER + '.xra1n-new')} bs=32 count=1 2>/dev/null
+/usr/sbin/chown {q(uid)}:0 {q(KEYCHAIN_MASTER + '.xra1n-new')}
+/bin/chmod 0600 {q(KEYCHAIN_MASTER + '.xra1n-new')}
+/bin/mv -f {q(KEYCHAIN_MASTER + '.xra1n-new')} {q(KEYCHAIN_MASTER)}''')
+    else:
+        parts = state.split()
+        if len(parts) != 3 or not parts[0].startswith("-rw-------") or parts[1] != uid or parts[2] != "32":
+            raise RuntimeError("existing keychain master has wrong type, mode, owner, or size")
+    usb.script(f"/bin/mkdir -p {q(KEYCHAIN_SIDECAR)}; /usr/sbin/chown {q(uid)}:0 {q(KEYCHAIN_SIDECAR)}; /bin/chmod 0700 {q(KEYCHAIN_SIDECAR)}")
+    markers = (KEYCHAIN_MARKER, KEYCHAIN_MARKER_DATA)
+    for marker in markers:
+        # SSHRD does not provide /bin/touch.  Use the POSIX shell builtin so
+        # marker creation works in the minimal ramdisk as well as normal iOS.
+        usb.script(f"set -eu; : > {q(marker)}; /usr/sbin/chown 0:0 {q(marker)}; /bin/chmod 0600 {q(marker)}")
+        if usb.script(f"test -f {q(marker)} && echo PRESENT || true").strip() != "PRESENT":
+            raise RuntimeError(f"keychain marker readback missing: {marker}")
+    usb.script("/bin/sync")
+    print("[+] installed l8keychain, provisioned master/sidecar state, and enabled both markers", flush=True)
 
 
 def install_commcenter(usb: USBSSH, ticket_id: str, patched: bytes) -> None:
@@ -812,7 +908,7 @@ def install_setup(usb: USBSSH, ticket_id: str, signed: bytes) -> None:
         print("[+] Setup already matches signed patch; pristine backup verified", flush=True)
         return
     if current_hash != SETUP_PRISTINE_SHA256:
-        raise RuntimeError("device Setup is not pristine XR 22H374; refusing replacement")
+        raise RuntimeError("device Setup is not pristine XR 22H390; refusing replacement")
 
     original_stat = usb.call(f"/bin/ls -ln {q(SETUP_PATH)}").stdout.decode().split()
     usb.script(f"""
@@ -874,7 +970,7 @@ def install_jbboot(usb: USBSSH, ticket_id: str, helper: bytes) -> None:
     current_job = jobs.get(JBBOOT_CACHE_KEY)
     if current_job is not None and current_job != JBBOOT_JOB:
         raise RuntimeError("installed launchd cache has a conflicting jbboot job")
-    # A freshly erased 22H374 cache has 628 stock jobs.  The previous
+    # A freshly erased 22H390 cache has 628 stock jobs.  The previous
     # installation had one unrelated experimental job, which made the old
     # guard appear to be 629 before jbboot was added.
     current_dropbear = jobs.get(DROPBEAR_CACHE_KEY)
@@ -883,7 +979,7 @@ def install_jbboot(usb: USBSSH, ticket_id: str, helper: bytes) -> None:
     expected_count = 628 + int(current_job is not None) + int(current_dropbear is not None)
     if len(jobs) != expected_count:
         raise RuntimeError(
-            f"launchd cache has {len(jobs)} jobs; expected {expected_count} for XR 22H374"
+            f"launchd cache has {len(jobs)} jobs; expected {expected_count} for XR 22H390"
         )
 
     patched_cache = build_jbboot_cache(original_cache)
@@ -1126,6 +1222,8 @@ def install_pairing_and_launchd_hook(usb: USBSSH, ticket_id: str,
                        PAIR_FILES["pair-lockdownd"][1]},
         "pair-coreauthd": {TARGETS["coreauthd"][1], "879ddb3eb9bfe03c558ce584bb0507572926de2fe517b3bfeb38a8f2ef0ab862",
                        PAIR_FILES["pair-coreauthd"][1]},
+        "xra1n-coreauth.dylib": {PAIR_FILES["xra1n-coreauth.dylib"][1],
+                                  "9699c1e76949e29e3c0db5928685201b46b0c1064a416951031ca892f6f74e63"},
         "launchd": {"e2323c09df447b6d57bc3d9132be82f7186af167a656921212ca9880e29dea06",
                      LAUNCHD_HOOK_FILES["launchd"][1]},
         # Recognized hook-experiment builds may already be installed on Data's
@@ -1294,116 +1392,12 @@ def install_icon_helpers(usb: USBSSH, ticket_id: str,
           flush=True)
 
 
-def install_wifi_shim(usb: USBSSH, ticket_id: str,
-                      patches: dict[str, bytes]) -> None:
-    """Install pinned weak-load wifid and its file-backed AirPort shim.
-
-    The pristine System daemon is backed up on Data before any write.  An
-    already-patched daemon is accepted only when that pristine backup remains
-    verifiable.  Unknown daemon or shim pre-images are never overwritten.
-    No service is started or restarted from SSHRD.
-    """
-    wifid_source, wifid_hash, wifid_target, wifid_mode = WIFI_FILES["wifid"]
-    shim_name = "wifi-keychain-shim.dylib"
-    _, shim_hash, shim_target, shim_mode = WIFI_FILES[shim_name]
-    del wifid_source  # Paths are validated by offline_preflight.
-
-    current_wifid = digest(usb.read(wifid_target))
-    shim_kind = usb.script(
-        f"if test -L {q(shim_target)}; then echo SYMLINK; "
-        f"elif test -f {q(shim_target)}; then echo FILE; "
-        f"elif test -e {q(shim_target)}; then echo OTHER; else echo ABSENT; fi"
-    ).strip()
-    if shim_kind not in {"FILE", "ABSENT"}:
-        raise RuntimeError(f"refusing non-regular Wi-Fi shim target: {shim_kind}")
-    current_shim = digest(usb.read(shim_target)) if shim_kind == "FILE" else None
-    if current_wifid not in {WIFID_PRISTINE_SHA256, wifid_hash}:
-        raise RuntimeError(f"refusing unknown wifid pre-image: {current_wifid}")
-    if current_shim not in {None, shim_hash}:
-        raise RuntimeError(f"refusing unknown Wi-Fi shim pre-image: {current_shim}")
-
-    backup_dir = f"/mnt2/xra1n-backup/{ticket_id}/wifi"
-    backup = f"{backup_dir}/wifid.pristine"
-    stage = f"/mnt2/xra1n-stage/{ticket_id}/wifi"
-    if current_wifid == wifid_hash:
-        if digest(usb.read(backup)) != WIFID_PRISTINE_SHA256:
-            raise RuntimeError("already-patched wifid lacks its pristine on-device backup")
-        if current_shim == shim_hash:
-            print("[+] patched wifid, Wi-Fi shim and pristine backup already verified; skipping",
-                  flush=True)
-            return
-
-    usb.script(f"/bin/mkdir -p {q(backup_dir)} {q(stage)} /mnt2/jb/usr/lib")
-    if current_wifid == WIFID_PRISTINE_SHA256:
-        usb.script(f"""
-set -eu
-test -f {q(wifid_target)} && test ! -L {q(wifid_target)}
-if [ ! -e {q(backup)} ]; then /bin/cp -p {q(wifid_target)} {q(backup)}; fi
-""")
-    if digest(usb.read(backup)) != WIFID_PRISTINE_SHA256:
-        raise RuntimeError("on-device pristine wifid backup mismatch")
-
-    staged_wifid = f"{stage}/wifid"
-    staged_shim = f"{stage}/{shim_name}"
-    usb.call(f"/bin/cat > {q(staged_wifid)}", input_data=patches["wifid"])
-    usb.call(f"/bin/cat > {q(staged_shim)}", input_data=patches[shim_name])
-    if digest(usb.read(staged_wifid)) != wifid_hash:
-        raise RuntimeError("staged patched wifid hash mismatch")
-    if digest(usb.read(staged_shim)) != shim_hash:
-        raise RuntimeError("staged Wi-Fi shim hash mismatch")
-
-    shim_was_absent = current_shim is None
-    changed_wifid = current_wifid != wifid_hash
-    try:
-        usb.script(f"""
-set -eu
-/bin/cat {q(staged_shim)} > {q(shim_target)}
-/usr/sbin/chown 0:0 {q(shim_target)}
-/bin/chmod {shim_mode:04o} {q(shim_target)}
-/bin/cat {q(staged_wifid)} > {q(wifid_target)}
-/usr/sbin/chown 0:0 {q(wifid_target)}
-/bin/chmod {wifid_mode:04o} {q(wifid_target)}
-/bin/sync
-""")
-        if digest(usb.read(wifid_target)) != wifid_hash:
-            raise RuntimeError("installed patched wifid readback mismatch")
-        if digest(usb.read(shim_target)) != shim_hash:
-            raise RuntimeError("installed Wi-Fi shim readback mismatch")
-        for name, (_, _, target, mode) in WIFI_FILES.items():
-            metadata = usb.call(f"/usr/bin/stat -f '%u:%g:%Lp' {q(target)}").stdout.strip()
-            if metadata != f"0:0:{mode:o}".encode():
-                raise RuntimeError(f"installed Wi-Fi metadata mismatch: {name}: {metadata!r}")
-    except Exception:
-        if changed_wifid:
-            try:
-                usb.script(f"/bin/cat {q(backup)} > {q(wifid_target)}; "
-                           f"/usr/sbin/chown 0:0 {q(wifid_target)}; "
-                           f"/bin/chmod {wifid_mode:04o} {q(wifid_target)}")
-                if digest(usb.read(wifid_target)) != WIFID_PRISTINE_SHA256:
-                    print("[!] wifid rollback readback FAILED", file=sys.stderr)
-            except Exception as error:
-                print(f"[!] wifid rollback FAILED: {error}", file=sys.stderr)
-        if shim_was_absent:
-            try:
-                usb.script(f"/bin/rm -f {q(shim_target)}")
-            except Exception as error:
-                print(f"[!] Wi-Fi shim rollback FAILED: {error}", file=sys.stderr)
-        raise
-
-    record = (f"{wifid_hash}  wifid\n{shim_hash}  {shim_name}\n").encode()
-    record_path = f"{backup_dir}/installed.sha256"
-    usb.call(f"/bin/cat > {q(record_path)}", input_data=record)
-    if usb.read(record_path) != record:
-        raise RuntimeError("on-device Wi-Fi install record mismatch")
-    print("[+] patched wifid, file-backed Wi-Fi shim and pristine backup verified",
-          flush=True)
-
-
 def install_xr_runtime_fixes(usb: USBSSH, ticket_id: str,
                              patches: dict[str, bytes]) -> None:
-    """Install PhotoForce helpers and three narrowly filtered tweaks.
+    """Install PhotoForce helpers and the split, narrowly filtered XR tweaks.
 
-    Provision the confirmed persona, LocalAuthentication and Files markers.
+    Provision only the LocalAuthentication, passcode, persona, and Files control
+    markers. Passcode master/state files are runtime-owned and untouched.
     The guarded loader keeps injection disabled; lhook enablement and daemon
     restarts remain manual after normal boot.
     """
@@ -1432,6 +1426,7 @@ def install_xr_runtime_fixes(usb: USBSSH, ticket_id: str,
         _write_xr_runtime_fixes(usb, ticket_id, patches, current)
     ensure_persona_marker(usb)
     ensure_localauth_marker(usb)
+    ensure_passcode_marker(usb)
     ensure_files_marker(usb)
 
 
@@ -1498,8 +1493,13 @@ def ensure_persona_marker(usb: USBSSH) -> None:
 
 
 def ensure_localauth_marker(usb: USBSSH) -> None:
-    """Arm the tested nehelper-only VPN approval fallback on fresh installs."""
-    ensure_runtime_marker(usb, "/mnt2/jb/.liter8-localauth", "VPN LocalAuthentication")
+    """Arm the shared LocalAuthentication control marker on fresh installs."""
+    ensure_runtime_marker(usb, "/mnt2/jb/.liter8-localauth", "LocalAuthentication runtime")
+
+
+def ensure_passcode_marker(usb: USBSSH) -> None:
+    """Arm the Preferences-only software passcode fallback on fresh installs."""
+    ensure_runtime_marker(usb, "/mnt2/jb/.xra1n-passcode-fallback", "Preferences passcode fallback")
 
 
 def ensure_files_marker(usb: USBSSH) -> None:
@@ -1702,7 +1702,7 @@ def main() -> None:
     patches["authorized_keys"] = (validate_ssh_public_key(args.ssh_public_key.read_bytes())
                                   if args.ssh_public_key is not None else normal_ssh_public_key())
     ticket = selected_ticket()
-    ticket_id = "22H374-" + hashlib.sha384(ticket.read_bytes()).hexdigest().upper()[:24]
+    ticket_id = "22H390-" + hashlib.sha384(ticket.read_bytes()).hexdigest().upper()[:24]
     usb = USBSSH(ROOT / "logs/install" / ticket_id)
     try:
         usb.start()
@@ -1710,11 +1710,11 @@ def main() -> None:
         install_bootstrap(usb, ticket_id)
         install_rootless_runtime_compat(usb)
         install_daemons(usb, ticket_id, patches)
+        install_keychain(usb, ticket_id, patches)
         install_commcenter(usb, ticket_id, patches["CommCenter"])
         install_pairing_and_launchd_hook(usb, ticket_id, patches)
         install_guarded_tweak_stack(usb, ticket_id, patches)
         install_icon_helpers(usb, ticket_id, patches)
-        install_wifi_shim(usb, ticket_id, patches)
         install_xr_runtime_fixes(usb, ticket_id, patches)
         install_normal_ssh(usb, ticket_id, patches)
         install_setup(usb, ticket_id, patches["Setup"])
@@ -1728,7 +1728,6 @@ def main() -> None:
         print("[+] normal-boot key-only Dropbear and pairing fallback are verified")
         print("[+] guarded lhookctl and signed ElleKit are verified; injection remains disabled")
         print("[+] iconservicesagent helper and sbextissue are installed; no service restarted")
-        print("[+] patched wifid and file-backed AirPort credential shim are installed; pristine wifid backup verified")
         print("[+] PhotoForce and three filtered XR tweaks installed; persona/LocalAuthentication/Files markers verified, lhook disabled")
         print("[+] Liter8-compatible Sileo is installed and verified")
         print("[+] signed three-gate CommCenter cellular patch is installed and verified")

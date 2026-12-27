@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Retained as source metadata only. The XR build uses the weak-load route
+	  into securityd, not broad TweakInject injection. l8keychain.m still
+	  repeats the securityd and marker checks, so an accidental load elsewhere
+	  is dormant. The marker is /usr/lib/.xra1n-keychain.
+	-->
+	<key>Filter</key>
+	<dict>
+		<key>Bundles</key>
+		<array>
+			<string>com.apple.Foundation</string>
+		</array>
+	</dict>
+</dict>
+</plist>

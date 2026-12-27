@@ -1,7 +1,7 @@
-# XR normal tethered boot (22H374)
+# XR normal tethered boot (22H390)
 
 Normal boot is separate from erase-restore (`run_restore.py`) and SSHRD. The
-local 22H374 BuildManifest maps `KernelCache` and `RestoreKernelCache` to the
+local 22H390 BuildManifest maps `KernelCache` and `RestoreKernelCache` to the
 same source `kernelcache.release.iphone11b`; it also maps both DeviceTree roles
 to the same source. The **patch plans and boot arguments still differ**.
 

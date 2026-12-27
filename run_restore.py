@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command, monitored XRa1n erase-restore for n841ap/22H374."""
+"""One-command, monitored XRa1n erase-restore for n841ap/22H390."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import atexit
 import hashlib
 import json
 import os
-import plistlib
 import re
 import signal
 import subprocess
@@ -18,7 +17,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from boot_stage import RESTORE_COMPLETE, require_stage_args, selected_ticket
-from device_profile import DEFAULT_PROFILE_ID
 from host_tools import ca_bundle, configure as configure_host_tools, tool as host_tool
 from restore_with_ticket import ecid_from_query, wait_for_recovery
 
@@ -45,7 +43,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Run the complete monitored XRa1n erase-restore for "
-            "iPhone11,8 on 22H374. This erases the target device."
+            "iPhone11,8 on 22H390. This erases the target device."
         )
     )
     mode = parser.add_mutually_exclusive_group()
@@ -419,13 +417,8 @@ def main(argv: list[str] | None = None) -> None:
             rejected = last_serial_rejection(serial_log)
             if rejected:
                 raise RuntimeError(f"kernel boot rejected; serial evidence: {rejected}")
-        try:
-            build = plistlib.loads((CFW / "BuildManifest.plist").read_bytes())["ProductBuildVersion"]
-            profile_id = f"iphone11,8-n841ap-{build}"
-        except Exception:
-            profile_id = DEFAULT_PROFILE_ID
         RESTORE_COMPLETE.write_text(json.dumps({
-            "profileID": profile_id,
+            "profileID": "iphone11,8-n841ap-22H390",
             "ecid": ecid,
             "ticketSha384": hashlib.sha384(ticket.read_bytes()).hexdigest().upper(),
             "completedAtUTC": datetime.now(timezone.utc).isoformat(),

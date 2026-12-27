@@ -19,7 +19,6 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from device_profile import DEFAULT_PROFILE_ID
 from host_tools import ca_bundle, configure as configure_host_tools, tool as host_tool
 
 ROOT = Path(__file__).resolve().parent
@@ -122,7 +121,7 @@ def main() -> None:
                         default=host_tool("idevicerestore"))
     parser.add_argument("--usbliter8ctl", type=Path,
                         default=host_tool("usbliter8ctl"))
-    parser.add_argument("--profile-id", default=DEFAULT_PROFILE_ID)
+    parser.add_argument("--profile-id", default="iphone11,8-n841ap-22H390")
     parser.add_argument("--expected-ecid", required=True,
                         help="ECID pinned by the runner before the iBSS handoff")
     parser.add_argument("--ca-bundle", type=Path,

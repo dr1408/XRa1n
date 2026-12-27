@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The full passcode flow spans Preferences, LocalAuthentication and
+	     coreauthd. The dylib performs class/ABI checks before every swizzle
+	     and remains marker-gated; Foundation is the same narrow loader route
+	     used by Liter8 so late-loaded framework classes are visible. -->
+	<key>Filter</key>
+	<dict>
+		<key>Bundles</key>
+		<array>
+			<string>com.apple.Foundation</string>
+		</array>
+	</dict>
+</dict>
+</plist>

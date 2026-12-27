@@ -7,7 +7,6 @@ import json
 import sys
 from pathlib import Path
 
-from device_profile import PROFILE_IDS
 from patch_iboot import MODE_PRESETS, apply_serial
 
 ROOT = Path(__file__).resolve().parent
@@ -42,7 +41,7 @@ def selected_ticket(path: Path | None = None, *, require_complete: bool = True) 
         marker = json.loads(RESTORE_COMPLETE.read_text())
         if marker.get("ticketSha384") != hashlib.sha384(data).hexdigest().upper():
             raise RuntimeError("selected ticket does not match completed patched erase restore")
-        if marker.get("profileID") not in PROFILE_IDS:
+        if marker.get("profileID") != "iphone11,8-n841ap-22H390":
             raise RuntimeError("completed restore marker has wrong device/build profile")
     return ticket
 

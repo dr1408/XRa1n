@@ -10,7 +10,7 @@ on:
       build:
         description: iOS build
         required: true
-        default: 22H374
+        default: 22H390
       board:
         description: Hardware DeviceClass from BuildManifest
         required: true
@@ -177,7 +177,7 @@ jobs:
             work/kernelcache.stock.raw \
             | tee work/output/liter8-extract.log
 
-          # The patcher is hash-locked to the exact decompressed XR 22H374
+          # The patcher is hash-locked to the exact decompressed XR 22H390
           # kernel and guards every original instruction before writing.
           python3 patch_kernel.py \
             work/kernelcache.stock.raw \

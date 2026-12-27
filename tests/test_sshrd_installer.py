@@ -33,8 +33,8 @@ class SSHRDInstallerTests(unittest.TestCase):
     def test_missing_bundle_restores_only_verified_local_archive(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            bundle = root / "install-bundle/iphone11,8-22H374"
-            archive_path = root / "dist/install-bundle-iphone11.8-22H374.tar.gz"
+            bundle = root / "install-bundle/iphone11,8-22H390"
+            archive_path = root / "dist/install-bundle-iphone11.8-22H390.tar.gz"
             archive_path.parent.mkdir()
             payload = b"reviewed fixture\n"
             checksum = installer.digest(payload)
@@ -70,29 +70,8 @@ class SSHRDInstallerTests(unittest.TestCase):
         paths.extend(path for path, _ in installer.LAUNCHD_HOOK_FILES.values())
         paths.extend(path for path, _ in installer.TWEAK_STACK_FILES.values())
         paths.extend(path for path, _, _, _ in installer.ICON_HELPER_FILES.values())
-        paths.extend(path for path, _, _, _ in installer.WIFI_FILES.values())
         paths.extend(path for path, _, _, _ in installer.XR_RUNTIME_FILES.values())
         self.assertTrue(all(path.is_relative_to(installer.BUNDLE) for path in paths))
-
-    def test_wifi_artifacts_are_pinned_and_installer_is_guarded(self) -> None:
-        expected = {
-            "wifid": ("/mnt1/usr/sbin/wifid", 0o755),
-            "wifi-keychain-shim.dylib": (
-                "/mnt2/jb/usr/lib/wifi-keychain-shim.dylib", 0o755),
-        }
-        self.assertEqual(set(installer.WIFI_FILES), set(expected))
-        for name, (source, sha256, target, mode) in installer.WIFI_FILES.items():
-            self.assertEqual((target, mode), expected[name])
-            self.assertEqual(installer.digest(source.read_bytes()), sha256)
-        self.assertEqual(installer.digest((installer.ROOT / "bins/wifid").read_bytes()),
-                         installer.WIFID_PRISTINE_SHA256)
-        source = inspect.getsource(installer.install_wifi_shim)
-        self.assertIn("wifid.pristine", source)
-        self.assertIn("refusing unknown wifid pre-image", source)
-        self.assertIn("refusing unknown Wi-Fi shim pre-image", source)
-        self.assertIn("wifid rollback", source)
-        self.assertNotIn("killall", source)
-        self.assertNotIn("kickstart", source)
 
     def test_scoped_icon_helpers_are_pinned_and_installed_without_restart(self) -> None:
         expected = {
@@ -164,9 +143,9 @@ class SSHRDInstallerTests(unittest.TestCase):
         installer.install_icon_helpers(usb, "fixture", patches)
         self.assertEqual(usb.writes, 2)
 
-    def test_three_targets_match_observed_device_manifest(self) -> None:
+    def test_targets_match_observed_device_manifest(self) -> None:
         self.assertEqual(set(installer.TARGETS),
-                         {"coreauthd", "ctkd", "mobileactivationd"})
+                         {"coreauthd", "ctkd", "mobileactivationd", "securityd"})
         for device_path, pristine_hash in installer.TARGETS.values():
             self.assertTrue(device_path.startswith("/mnt1/"))
             self.assertEqual(len(pristine_hash), 64)
@@ -205,8 +184,14 @@ class SSHRDInstallerTests(unittest.TestCase):
             "pfruntimeprobe": ("/mnt1/usr/local/bin/pfruntimeprobe", 0o755),
             "l8persona.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8persona.dylib", 0o755),
             "l8persona.plist": ("/mnt2/jb/usr/lib/TweakInject/l8persona.plist", 0o644),
-            "l8localauth.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8localauth.dylib", 0o755),
-            "l8localauth.plist": ("/mnt2/jb/usr/lib/TweakInject/l8localauth.plist", 0o644),
+            "l8localauth-vpn.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.dylib", 0o755),
+            "l8localauth-vpn.plist": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-vpn.plist", 0o644),
+            "l8localauth-passcode.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.dylib", 0o755),
+            "l8localauth-passcode.plist": ("/mnt2/jb/usr/lib/TweakInject/l8localauth-passcode.plist", 0o644),
+            "l8springboard.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8springboard.dylib", 0o755),
+            "l8springboard.plist": ("/mnt2/jb/usr/lib/TweakInject/l8springboard.plist", 0o644),
+            "xra1n-passcode-auth.dylib": ("/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.dylib", 0o755),
+            "xra1n-passcode-auth.plist": ("/mnt2/jb/usr/lib/TweakInject/xra1n-passcode-auth.plist", 0o644),
             "l8files.dylib": ("/mnt2/jb/usr/lib/TweakInject/l8files.dylib", 0o755),
             "l8files.plist": ("/mnt2/jb/usr/lib/TweakInject/l8files.plist", 0o644),
         }
@@ -219,13 +204,70 @@ class SSHRDInstallerTests(unittest.TestCase):
             {"Filter": {"Executables": ["installd", "installcoordinationd"]}},
         )
         self.assertEqual(
-            plistlib.loads(installer.XR_RUNTIME_FILES["l8localauth.plist"][0].read_bytes()),
+            plistlib.loads(installer.XR_RUNTIME_FILES["l8localauth-vpn.plist"][0].read_bytes()),
             {"Filter": {"Executables": ["nehelper"]}},
         )
         self.assertEqual(
             plistlib.loads(installer.XR_RUNTIME_FILES["l8files.plist"][0].read_bytes()),
-            {"Filter": {"Executables": ["fileproviderd", "LocalStorageFileProvider"]}},
+            {"Filter": {"Executables": ["fileproviderd", "LocalStorageFileProvider", "PhotosFileProvider", "bird", "com.apple.CloudDocs.iCloudDriveFileProvider"]}},
         )
+        for name in ("l8files.dylib", "l8files.plist"):
+            previous = installer.XR_RUNTIME_UPGRADABLE[name]
+            self.assertEqual(len(previous), 3)
+            self.assertNotIn(installer.XR_RUNTIME_FILES[name][1], previous)
+
+    def test_xr_runtime_accepts_fresh_reviewed_upgrade_and_repeat_only(self) -> None:
+        name = "l8files.dylib"
+        target = "/mnt2/jb/usr/lib/TweakInject/l8files.dylib"
+        new = b"current reviewed payload"
+        old = b"previous reviewed payload"
+
+        class USB:
+            def __init__(self, value):
+                self.value = value
+
+            def script(self, _):
+                return "ABSENT\n" if self.value is None else "FILE\n"
+
+            def read(self, _):
+                return self.value
+
+            def call(self, _):
+                return SimpleNamespace(stdout=b"0:0:755\n")
+
+        with patch.object(installer, "XR_RUNTIME_FILES", {
+            name: (Path("/fixture/l8files.dylib"), installer.digest(new), target, 0o755),
+        }), patch.object(installer, "XR_RUNTIME_UPGRADABLE", {
+            name: {installer.digest(old)},
+        }), patch.object(installer, "_write_xr_runtime_fixes") as write, \
+                patch.object(installer, "ensure_persona_marker"), \
+                patch.object(installer, "ensure_localauth_marker"), \
+                patch.object(installer, "ensure_passcode_marker"), \
+                patch.object(installer, "ensure_files_marker"):
+            for value, writes in ((None, 1), (old, 1), (new, 0)):
+                with self.subTest(value=value):
+                    write.reset_mock()
+                    installer.install_xr_runtime_fixes(USB(value), "test-ticket", {name: new})
+                    self.assertEqual(write.call_count, writes)
+            with self.assertRaisesRegex(RuntimeError, "refusing unknown XR runtime pre-image"):
+                installer.install_xr_runtime_fixes(USB(b"unknown"), "test-ticket", {name: new})
+
+    def test_release_archive_matches_manifest_and_pinned_hash(self) -> None:
+        archive = installer.BUNDLE_ARCHIVE
+        self.assertEqual(installer.digest(archive.read_bytes()), installer.BUNDLE_ARCHIVE_SHA256)
+        with tarfile.open(archive, "r:gz") as tar:
+            members = tar.getmembers()
+            prefix = "install-bundle/iphone11,8-22H390/"
+            manifest = installer._bundle_manifest(tar.extractfile(prefix + "SHA256SUMS").read())
+            self.assertEqual({member.name for member in members},
+                             {prefix + "SHA256SUMS", *(prefix + name for name in manifest)})
+            self.assertIn("userland/SHA256SUMS", manifest)
+            self.assertIn("finalize/PreferenceLoader_2.3.3-14_rootless_arm64.deb", manifest)
+            self.assertNotIn("finalize/preferenceloader_2.3.3_iphoneos-arm64.deb", manifest)
+            for name in ("runtime/l8files.dylib", "runtime/l8files.plist",
+                         "finalize/PreferenceLoader_2.3.3-14_rootless_arm64.deb"):
+                self.assertEqual(installer.digest(tar.extractfile(prefix + name).read()),
+                                 manifest[name])
 
     def test_files_marker_is_scoped_and_does_not_restart_services(self) -> None:
         class USB:

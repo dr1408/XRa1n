@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Apply the three XR 22H374 CommCenter data-activation gate patches.
+"""Apply the three XR 22H390 CommCenter data-activation gate patches.
 
 The sites were derived from the same structural anchors used by Liter8's
 CommCenterDataActivationResolver and then verified in IDA against the pristine
-iPhone11,8 / iOS 18.7.10 executable.  This tool is intentionally exact-build:
+iPhone11,8 / iOS 18.7.12 executable.  This tool is intentionally exact-build:
 it checks the complete input digest and every four-byte pre-image before it
 writes anything.
 """

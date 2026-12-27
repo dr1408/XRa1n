@@ -1,5 +1,5 @@
 /*
- * l8localauth.dylib - make passcode confirmations succeed on the SEP-less boot.
+ * l8localauth-vpn.dylib - preserve the VPN LocalAuthentication fallback.
  *
  * nehelper's "add VPN configuration" confirmation ends in
  * LocalAuthentication asking the Secure Enclave, via ACM, to verify the
@@ -43,14 +43,15 @@
  *     the host already loaded the framework, otherwise from an objc image-load
  *     callback, which runs after objc has registered the new image's classes.
  *
- * Install it as an ElleKit tweak: l8localauth.dylib and l8localauth.plist in
+ * Install it as an ElleKit tweak: l8localauth-vpn.dylib and
+ * l8localauth-vpn.plist in
  * /var/jb/usr/lib/TweakInject. The filter targets nehelper only. It is a
  * method swizzle, so it needs no code-signing patch.
  *
  * Self-test (no device, no injection):
  *   clang -DLITER8_LOCALAUTH_TEST -DLITER8_LOCALAUTH_TRANSLATION_ONLY \
  *       -framework Foundation \
- *       -framework LocalAuthentication l8localauth.m -o t && ./t
+ *       -framework LocalAuthentication l8localauth-vpn.m -o t && ./t
  */
 
 #import <Foundation/Foundation.h>

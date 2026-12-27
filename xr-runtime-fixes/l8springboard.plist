@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- SpringBoard-only lock-screen bridge; the constructor repeats the
+	     process and marker checks before installing any hook. -->
+	<key>Filter</key>
+	<dict>
+		<key>Executables</key>
+		<array>
+			<string>SpringBoard</string>
+		</array>
+	</dict>
+</dict>
+</plist>

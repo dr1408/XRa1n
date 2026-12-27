@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add only the release pairing hook to the pinned XR 22H374 lockdownd.
+"""Add only the release pairing hook to the pinned XR 22H390 lockdownd.
 
 The source is the backed-up, signed System executable. Only Mach-O header
 load-command bytes change here; the GitHub workflow repairs its CodeDirectory

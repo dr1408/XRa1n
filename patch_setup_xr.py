@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-XR 22H374 port of Liter8's Setup patcher. The reference is
+XR 22H390 port of Liter8's Setup patcher. The reference is
 ../Liter8-iPad8/device/patch_setup.py; keep that source unmodified.
 
 patch_setup_xr.py — patch every class-owned -[* controllerNeedsToRun] in the iOS
 Setup (purplebuddy) binary to `mov w0,#0 ; ret` (return NO).
 
-The XR 22H374 pristine binary has 58 class-owned implementations reachable
+The XR 22H390 pristine binary has 58 class-owned implementations reachable
 from __objc_classlist. A raw sweep of __objc_methlist can find unowned lists,
 so this tool deliberately does not patch that broader set. Its --apply mode
 requires the pinned pristine SHA-256 before any write.
@@ -41,8 +41,8 @@ MOV_W0_0 = 0x52800000   # mov w0, #0
 RET      = 0xD65F03C0   # ret
 RELATIVE_METHODS = 0x80000000
 RELATIVE_METHOD_SIZE = 12
-XR_22H374_PRISTINE_SHA256 = "595a9e839dcdba3dbaa93f74e63627f984ab56537ce6687a1a1c9a633338344d"
-XR_22H374_TARGET_COUNT = 58
+XR_22H390_PRISTINE_SHA256 = "595a9e839dcdba3dbaa93f74e63627f984ab56537ce6687a1a1c9a633338344d"
+XR_22H390_TARGET_COUNT = 58
 
 
 def parse_segs(d):
@@ -133,7 +133,7 @@ def discover_targets(data):
     method_lists = section("__TEXT", "__objc_methlist")
     method_names = section("__TEXT", "__objc_methname")
     method_types = section("__TEXT", "__objc_methtype")
-    # XR 22H374 also places relative ObjC method type strings in __cstring.
+    # XR 22H390 also places relative ObjC method type strings in __cstring.
     # Resolve the relative pointer first, then accept only these two known
     # string sections; do not loosen method-name or IMP validation.
     cstrings = section("__TEXT", "__cstring")
@@ -235,7 +235,7 @@ def main(argv=None):
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="write patches (creates .bak)")
     mode.add_argument("--verify", action="store_true", help="require every selected method to be patched")
-    ap.add_argument("--expect-count", type=int, default=XR_22H374_TARGET_COUNT,
+    ap.add_argument("--expect-count", type=int, default=XR_22H390_TARGET_COUNT,
                     help="refuse if the exact firmware profile's method count differs")
     ap.add_argument("--records", type=Path,
                     help="write the selected class, IMP, pre-image and replacement records")
@@ -246,8 +246,8 @@ def main(argv=None):
     keep = set(x.strip() for x in args.keep.split(",") if x.strip())
 
     d = bytearray(open(args.setup, "rb").read())
-    if args.apply and hashlib.sha256(d).hexdigest() != XR_22H374_PRISTINE_SHA256:
-        print("[!] --apply requires the pristine XR 22H374 Setup executable", file=sys.stderr)
+    if args.apply and hashlib.sha256(d).hexdigest() != XR_22H390_PRISTINE_SHA256:
+        print("[!] --apply requires the pristine XR 22H390 Setup executable", file=sys.stderr)
         return 1
     try:
         targets = discover_targets(d)

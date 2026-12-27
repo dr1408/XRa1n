@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Port of Liter8's iBoot resolvers to Python for iPhone XR (n841) iOS 18.7.10 (22H374).
+Port of Liter8's iBoot resolvers to Python for iPhone XR (n841) iOS 18.7.12 (22H390).
 
 Resolvers (all anchor-based, no hardcoded offsets):
 
@@ -180,7 +180,7 @@ def resolve_validate(data: bytes, text_base: int) -> List[Tuple[int, int, int, s
     #   = 0xa94d7bfd ✓
 
     # Note: Liter8's resolver requires "previous instruction is BL".
-    # On XR 18.7.10 (n841/22H374) the preceding instruction is CMP (inlined
+    # On XR 18.7.12 (n841/22H390) the preceding instruction is CMP (inlined
     # compare) rather than a function call. Dropping the BL check keeps the
     # resolver sound because the combination
     #   (B.NE target+8 == xref) ∧ (MOV X0,X20 at branch+4) ∧ (LDP x29,x30,[sp,#0xD0] nearby)
@@ -227,7 +227,7 @@ def resolve_validate(data: bytes, text_base: int) -> List[Tuple[int, int, int, s
         (branch_offset + 4, orig_move, MOV_X0_0, "ibss.validate-asn1.result"),
     ]
 
-    # The B.NE above is only this function's stack-cookie guard on 22H374.
+    # The B.NE above is only this function's stack-cookie guard on 22H390.
     # The kernel loader's actual Image4 authentication decision is a separate
     # late gate in the manifest parser. Select it by its complete local flow:
     #
