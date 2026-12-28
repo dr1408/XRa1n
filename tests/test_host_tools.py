@@ -1,4 +1,4 @@
-"""Read-only checks for the relocatable, pinned aarch64 host bundle."""
+"""Read-only checks for the relocatable, pinned host bundle for this architecture."""
 
 from __future__ import annotations
 
@@ -40,6 +40,8 @@ class HostToolsTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "hash-mismatched"):
                 host_tools.verify_bundle(moved)
             shutil.copy2(host_tools.BUNDLE / "img4", moved / "img4")
+            if "lib/libirecovery-1.0.so.5.1.2" not in host_tools.EXPECTED_SHA256:
+                return
             (moved / "lib/libirecovery-1.0.so.5").unlink()
             with self.assertRaisesRegex(RuntimeError, "SONAME"):
                 host_tools.verify_bundle(moved)
